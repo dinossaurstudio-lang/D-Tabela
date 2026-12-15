@@ -7,7 +7,7 @@
 <script>
 // Atualização pelo GitHub: se tiver uma versão mais nova guardada, abre ela.
 // IMPORTANTE: BASE aqui tem que ser igual ao BUILD lá embaixo.
-(function(){var BASE=5;try{
+(function(){var BASE=6;try{
   if(window.__upd)return;
   var u=localStorage.getItem('d_upd_html'),v=+localStorage.getItem('d_upd_ver');
   var tirar=function(){['d_upd_html','d_upd_ver','d_upd_boot'].forEach(function(k){localStorage.removeItem(k);});};
@@ -336,8 +336,8 @@
 <script>
 if (!window.__pend) {
 // ================= CONFIGURAÇÃO =================
-const BUILD = 5; // número da versão: aumente a cada atualização (e o BASE lá em cima também)
-const VERSAO = "3.2 - D-Tabela online";
+const BUILD = 6; // número da versão: aumente a cada atualização (e o BASE lá em cima também)
+const VERSAO = "3.3 - D-Tabela online";
 const UPD_URL = "https://raw.githubusercontent.com/dinossaurstudio-lang/D-Tabela/main/index.html";
 const CHAVE = "bruno-elias-dados";
 const CORES = ["#f5c400", "#e74c3c", "#3498db", "#2ecc71", "#9b59b6", "#e67e22", "#1abc9c", "#ffffff", "#ff69b4", "#555555"];
@@ -543,6 +543,14 @@ function atualizarTela() {
 
 // ================= AJUDANTES =================
 function podeEditar(p) { return souAdmin() || p.dono === meuId(); }
+// Deixa a cor do nome legível no fundo escuro (cores muito escuras ficam claras)
+function corLegivel(c) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(c || "");
+  if (!m) return "#e6ebf0";
+  const n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum < 0.45 ? "#e6ebf0" : "#" + m[1];
+}
 // Dono Supremo: perfil que pertence ao celular do proprietário do app
 function ehSupremo(p) { return !!(p && p.dono) && (online ? !!admins[p.dono] : (dados.souAdmin && p.dono === dados.meuId)); }
 const SELO_SUPREMO = '<span class="selo supremo">👑 Dono Supremo</span>';
@@ -766,7 +774,7 @@ function desenharSalas() {
       <div class="avatar" style="border-color:#f5c400">🏟️</div>
       <div class="info">
         <div class="nome">${esc(s.nome)}</div>
-        <div class="desc">${esc((MODOS[s.modo] || MODOS.rodizio).nome)} · ${s.membros.length} jogadores · ${st[s.status] || ""}</div>
+        <div class="desc">${esc((MODOS[s.modo] || MODOS.rodizio).nome)} · ${s.membros.length} ${s.membros.length === 1 ? "jogador" : "jogadores"} · ${st[s.status] || ""}</div>
       </div>
     </div>`).join("");
   lista.querySelectorAll("[data-sala]").forEach(el => el.onclick = () => abrirSala(el.dataset.sala));
@@ -1142,7 +1150,7 @@ function desenharPlacar() {
     const m = MODOS[s.modo], falta = Math.max(3, m.min) - s.membros.length;
     el.innerHTML = `<div class="fase">Aguardando jogadores</div>
       <div style="font-size:28px;font-weight:800">${s.membros.length} / ${m.max === m.min ? m.max : "mín. " + Math.max(3, m.min)}</div>
-      <p class="aviso-juiz">${falta > 0 ? `Faltam ${falta} para começar. Convide pelo código <b>${esc(s.codigo)}</b>.` : "Já dá para começar!"}</p>
+      <p class="aviso-juiz">${falta > 0 ? `${falta === 1 ? "Falta" : "Faltam"} ${falta} para começar. Convide pelo código <b>${esc(s.codigo)}</b>.` : "Já dá para começar!"}</p>
       ${dono ? `<button class="btn-principal" id="btnComecarCopa">▶ Começar a copa</button>` : `<p class="aviso-juiz">O dono da sala começa a copa.</p>`}`;
     const b = $("btnComecarCopa"); if (b) b.onclick = comecarCopa;
     return;
@@ -1191,7 +1199,7 @@ function htmlMensagens(s) {
   return mensagensDe(s).map(m => {
     if (m.tipo === "sistema") return `<div class="sistema">${esc(m.texto)}</div>`;
     const p = perfil(m.autor), minha = m.autor === eu;
-    return `<div class="msg ${minha ? "eu" : ""}">${avatarHTML(p, "mini")}<div class="balao"><div class="autor" style="color:${esc(p.cor)}">${ehSupremo(p) ? "👑 " : ""}${esc(p.nome)}<span class="hora">${hora(m.t)}</span></div>${esc(m.texto)}</div></div>`;
+    return `<div class="msg ${minha ? "eu" : ""}">${avatarHTML(p, "mini")}<div class="balao"><div class="autor" style="color:${esc(corLegivel(p.cor))}">${ehSupremo(p) ? "👑 " : ""}${esc(p.nome)}<span class="hora">${hora(m.t)}</span></div>${esc(m.texto)}</div></div>`;
   }).join("") || '<p class="vazio">Nenhuma mensagem ainda.</p>';
 }
 function atualizarChat() {
@@ -1262,6 +1270,14 @@ function desenharSub() {
         <div class="desc">🟨 apitou ${s.apitos[id] || 0} ${s.apitos[id] === 1 ? "vez" : "vezes"}</div></div>
         ${s.status === "espera" && id !== s.criador && dono ? `<button class="btn-sec peq" data-tirar="${esc(id)}">Remover</button>` : ""}</div>`;
     }).join("")}</div>
+    ${s.status === "espera" && dono ? `
+      <h3>Modo de jogo</h3>
+      <p class="dica" style="margin-bottom:8px">Dá para trocar enquanto a copa não começou.</p>
+      <div id="opcoesModoSala">${opcoesHTML(MODOS, s.modo, "msala")}</div>
+      ${s.modo === "classico" ? `<label class="linha-check"><input type="checkbox" id="returnoSala" ${s.returno ? "checked" : ""}> Turno e returno (todos jogam 2 vezes)</label>` : ""}
+      <h3>Ordem dos jogos</h3>
+      <div>${opcoesHTML(ORDENS, s.ordem, "osala")}</div>
+    ` : ""}
     ${s.status === "espera" ? `
       <h3>Convidar</h3>
       <div class="caixa-info"><p>Mande o código <b style="color:#f5c400;font-size:20px;letter-spacing:1px">${esc(s.codigo)}</b> pelo WhatsApp. Quem tiver o app toca em "Entrar com código da sala".</p></div>
@@ -1273,6 +1289,18 @@ function desenharSub() {
     ` : ""}
     ${dono ? `<button class="btn-perigo largo" id="btnApagarSala" style="margin-top:24px">🗑️ Apagar sala</button>` : ""}`;
   el.querySelectorAll("[data-por]").forEach(b => b.onclick = () => colocarNaSala(b.dataset.por));
+  // trocar modo / ordem / returno antes de começar
+  const mudarConfig = (campo, valor, aviso) => alterarSala(s.id, (sala, msgs) => {
+    if (sala.status !== "espera") return "A copa já começou.";
+    if (sala[campo] === valor) return;
+    sala[campo] = valor;
+    if (campo === "modo" && valor !== "classico") sala.returno = false;
+    if (campo === "modo" && sala.membros.length > MODOS[valor].max) msgs.push(`⚠️ O modo ${MODOS[valor].nome} aceita no máximo ${MODOS[valor].max} jogadores. Remova alguém antes de começar.`);
+    msgs.push(aviso);
+  });
+  el.querySelectorAll("[data-msala]").forEach(b => b.onclick = () => mudarConfig("modo", b.dataset.msala, `⚙️ Modo de jogo mudou para ${MODOS[b.dataset.msala].nome}`));
+  el.querySelectorAll("[data-osala]").forEach(b => b.onclick = () => mudarConfig("ordem", b.dataset.osala, `⚙️ Ordem dos jogos: ${ORDENS[b.dataset.osala].nome}`));
+  const rs = $("returnoSala"); if (rs) rs.onchange = () => mudarConfig("returno", rs.checked, rs.checked ? "⚙️ Turno e returno ligado" : "⚙️ Só turno (todos jogam 1 vez)");
   el.querySelectorAll("[data-tirar]").forEach(b => b.onclick = () => alterarSala(s.id, (sala, msgs) => {
     if (sala.status !== "espera") return "A copa já começou.";
     sala.membros = sala.membros.filter(x => x !== b.dataset.tirar);
