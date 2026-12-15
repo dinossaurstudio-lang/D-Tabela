@@ -7,7 +7,7 @@
 <script>
 // Atualização pelo GitHub: se tiver uma versão mais nova guardada, abre ela.
 // IMPORTANTE: BASE aqui tem que ser igual ao BUILD lá embaixo.
-(function(){var BASE=6;try{
+(function(){var BASE=7;try{
   if(window.__upd)return;
   var u=localStorage.getItem('d_upd_html'),v=+localStorage.getItem('d_upd_ver');
   var tirar=function(){['d_upd_html','d_upd_ver','d_upd_boot'].forEach(function(k){localStorage.removeItem(k);});};
@@ -241,6 +241,16 @@
   <div id="subConteudo"></div>
 </div>
 
+<!-- ABA AVISOS -->
+<div id="avisos" class="tela">
+  <h2>🔔 Avisos</h2>
+  <div class="linha-botoes" style="margin-top:0">
+    <button class="btn-sec" id="btnLerTudo">✔ Marcar tudo como lido</button>
+    <button class="btn-sec" id="btnLimparAvisos">🗑️ Limpar</button>
+  </div>
+  <div id="listaAvisos" class="lista"></div>
+</div>
+
 <!-- ABA CONFIG -->
 <div id="config" class="tela">
   <h2>⚙️ Config.</h2>
@@ -249,6 +259,16 @@
   <p id="idCelular" class="dica"></p>
   <p id="statusAdmin" style="margin-top:10px"></p>
   <button class="btn-sec largo" id="btnAdmin">👑 Modo Proprietário</button>
+  <h3>🔔 Notificações</h3>
+  <div class="caixa-info">
+    <p class="dica" style="margin-top:0">Escolha o que quer receber:</p>
+    <label class="linha-check"><input type="checkbox" data-notif="chat"> 💬 Mensagens do chat</label>
+    <label class="linha-check"><input type="checkbox" data-notif="entradas"> 👋 Alguém entrou ou saiu da sala</label>
+    <label class="linha-check"><input type="checkbox" data-notif="jogos"> ⚽ Jogos: seu jogo, juiz e gols</label>
+    <label class="linha-check"><input type="checkbox" data-notif="resultados"> 🏆 Vitórias, finais e troféus</label>
+    <label class="linha-check"><input type="checkbox" data-notif="celular"> 📱 Avisar na barra do celular (app minimizado)</label>
+    <p class="dica" id="notifCelularInfo"></p>
+  </div>
   <h3>Atualizar app</h3>
   <div class="caixa-info">
     <p id="updTexto">As atualizações vêm do GitHub. Seus perfis e salas são mantidos.</p>
@@ -285,10 +305,24 @@
   #abas.ativa { display: flex; }
   #abas button { flex: 1; background: none; color: #8a96a3; border-radius: 0; padding: 10px 4px; font-size: 13px; }
   #abas button.sel { color: #f5c400; }
+  #abas .com-badge { position: relative; }
+  .badge { display: none; position: absolute; top: 4px; left: 50%; margin-left: 6px; background: #e74c3c; color: #fff; font-size: 11px; font-weight: 800; min-width: 18px; height: 18px; line-height: 18px; border-radius: 9px; padding: 0 5px; }
+  .badge.tem { display: inline-block; }
+  #toast { position: fixed; top: 10px; left: 10px; right: 10px; max-width: 560px; margin: 0 auto; z-index: 20; background: #1f3a2a; border: 1px solid #2f5a3f; border-left: 5px solid #f5c400; border-radius: 14px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.5); transform: translateY(-140%); transition: transform .25s; cursor: pointer; }
+  #toast.ativa { transform: translateY(0); }
+  #toast .t1 { font-size: 12px; color: #a8d5b5; }
+  #toast .t2 { font-size: 15px; font-weight: 600; margin-top: 2px; }
+  .aviso { display: flex; gap: 10px; align-items: flex-start; background: #1b2631; border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+  .aviso.novo { border-left: 4px solid #f5c400; }
+  .aviso .ic { font-size: 22px; line-height: 1.2; }
+  .aviso .tx { flex: 1; }
+  .aviso .sub { font-size: 12px; color: #8a96a3; margin-top: 2px; }
 </style>
+<div id="toast"><div class="t1" id="toastTitulo"></div><div class="t2" id="toastTexto"></div></div>
 <div id="abas">
   <button data-aba="perfis">👤<br>Perfis</button>
   <button data-aba="salas">🏟️<br>Salas</button>
+  <button data-aba="avisos" class="com-badge">🔔<span id="badgeAvisos" class="badge"></span><br>Avisos</button>
   <button data-aba="config">⚙️<br>Config.</button>
 </div>
 
@@ -336,8 +370,8 @@
 <script>
 if (!window.__pend) {
 // ================= CONFIGURAÇÃO =================
-const BUILD = 6; // número da versão: aumente a cada atualização (e o BASE lá em cima também)
-const VERSAO = "3.3 - D-Tabela online";
+const BUILD = 7; // número da versão: aumente a cada atualização (e o BASE lá em cima também)
+const VERSAO = "3.4 - D-Tabela online";
 const UPD_URL = "https://raw.githubusercontent.com/dinossaurstudio-lang/D-Tabela/main/index.html";
 const CHAVE = "bruno-elias-dados";
 const CORES = ["#f5c400", "#e74c3c", "#3498db", "#2ecc71", "#9b59b6", "#e67e22", "#1abc9c", "#ffffff", "#ff69b4", "#555555"];
@@ -391,6 +425,9 @@ function carregar() {
     if (salvo) dados = Object.assign(dados, JSON.parse(salvo));
   } catch (e) {}
   if (!dados.salas) dados.salas = [];
+  dados.notif = Object.assign({ chat: true, entradas: true, jogos: true, resultados: true, celular: false }, dados.notif || {});
+  if (!dados.avisos) dados.avisos = [];
+  if (!dados.vistoAte) dados.vistoAte = {};
   if (!dados.meuId) { dados.meuId = "cel-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8); salvar(); }
 }
 function salvar() {
@@ -446,8 +483,11 @@ function ouvirFirebase() {
     const ids = Object.keys(s.val() || {});
     ids.forEach(sid => {
       if (ouvintesSalas[sid]) return;
+      ouvirMensagens(sid);
       ouvintesSalas[sid] = db.ref("salas/" + sid).on("value", sn => {
         const v = sn.val();
+        const antes = nuvem.salas.find(x => x.id === sid);
+        if (v && antes) verGols(antes, normalizar(limpar(v)));
         nuvem.salas = nuvem.salas.filter(x => x.id !== sid);
         if (v) { normalizar(v); v.id = sid; nuvem.salas.push(v); }
         nuvem.salas.sort((a, b) => (b.criadaEm || 0) - (a.criadaEm || 0));
@@ -475,17 +515,29 @@ function buscarCodigos() {
   });
 }
 
-let ouvinteMsg = null;
+// Escuta as mensagens de cada sala minha (para o chat e para as notificações)
+let ouvintesMsg = {}, chavesVistas = {};
 function ouvirMensagens(sid) {
-  if (!online) return;
-  if (ouvinteMsg && ouvinteMsg.sid === sid) return;
-  if (ouvinteMsg) ouvinteMsg.ref.off("value", ouvinteMsg.cb);
+  if (!online || ouvintesMsg[sid]) return;
   const ref = db.ref("mensagens/" + sid).limitToLast(300);
   const cb = ref.on("value", s => {
-    mensagensSala[sid] = Object.values(s.val() || {}).sort((a, b) => (a.t || 0) - (b.t || 0));
-    if ($("sala").classList.contains("ativa") && subAba === "chat") atualizarChat();
+    const lista = Object.entries(s.val() || {}).map(([k, m]) => ({ ...m, k })).sort((a, b) => (a.t || 0) - (b.t || 0));
+    const primeira = !chavesVistas[sid];
+    if (primeira) chavesVistas[sid] = new Set();
+    const vistoAte = dados.vistoAte[sid] || 0;
+    lista.forEach(m => {
+      if (chavesVistas[sid].has(m.k)) return;
+      chavesVistas[sid].add(m.k);
+      // na primeira carga: só guarda no 🔔 o que chegou enquanto o app estava fechado (sem barulho)
+      if (primeira) { if (vistoAte && (m.t || 0) > vistoAte) avisarMensagem(sid, m, true); }
+      else avisarMensagem(sid, m, false);
+    });
+    const ultimo = lista.length ? lista[lista.length - 1].t || 0 : 0;
+    if (ultimo > (dados.vistoAte[sid] || 0)) { dados.vistoAte[sid] = ultimo; salvar(); }
+    mensagensSala[sid] = lista;
+    if ($("sala").classList.contains("ativa") && salaId === sid && subAba === "chat") atualizarChat();
   });
-  ouvinteMsg = { sid, ref, cb };
+  ouvintesMsg[sid] = { ref, cb };
 }
 
 // Deixa a sala com todos os campos (o Firebase apaga campos vazios)
@@ -497,6 +549,120 @@ function normalizar(s) {
   s.podio = s.podio ? Object.values(s.podio) : null;
   s.grupos = s.grupos ? { A: Object.values(s.grupos.A || {}), B: Object.values(s.grupos.B || {}) } : null;
   return s;
+}
+
+// ================= NOTIFICAÇÕES =================
+// Que tipo é cada aviso do sistema (pelo emoji do começo)
+function categoria(texto) {
+  const e = [...(texto || "")].slice(0, 2).join("");
+  if (/^(👋|🚪)/u.test(e)) return "entradas";
+  if (/^(🟨|▶️|📣|⚽)/u.test(e)) return "jogos";
+  if (/^(⏱️|🏆|🥈|⬆️|⬇️|✅|🔥|❌)/u.test(e)) return "resultados";
+  return null; // criou sala, mudou modo etc.: não avisa
+}
+function avisarMensagem(sid, m, silencioso) {
+  const s = bd().salas.find(x => x.id === sid);
+  const eu = s ? euNaSala(s) : null;
+  if (m.tipo === "jogador") {
+    if (m.autor === eu || perfil(m.autor).dono === meuId()) return; // minha própria mensagem
+    notificar({ sid, cat: "chat", texto: `💬 ${perfil(m.autor).nome}: ${m.texto}`, silencioso });
+    return;
+  }
+  const cat = categoria(m.texto);
+  if (!cat) return;
+  let texto = m.texto;
+  // deixa pessoal quando o aviso é sobre mim
+  if (eu && s) {
+    const meuNome = perfil(eu).nome;
+    if (texto.startsWith("🟨") && texto.includes(meuNome + " é o juiz")) texto = "🟨 Você é o juiz desta partida!";
+    else if (texto.startsWith("▶️") && texto.includes(meuNome)) texto = "▶️ Seu jogo começou! " + texto.replace(/^▶️\s*Começou:\s*/u, "");
+    else if (texto.startsWith("🏆") && texto.includes(meuNome + " ganhou")) texto = "🏆 Você ganhou o troféu! " + texto.replace(/^🏆\s*/u, "");
+    if (texto.startsWith("👋") && texto.includes(meuNome + " entrou")) return; // eu mesmo entrei
+  }
+  notificar({ sid, cat, texto, silencioso });
+}
+// Gols: compara o placar antes e depois
+function verGols(antes, depois) {
+  const ja = jogoAoVivo(antes), jd = jogoAoVivo(depois);
+  if (!ja || !jd || ja.id !== jd.id) return;
+  if (euNaSala(depois) === jd.juiz) return; // fui eu que marquei
+  const A = perfil(jd.a).nome, B = perfil(jd.b).nome;
+  if (jd.ga > ja.ga) notificar({ sid: depois.id, cat: "jogos", texto: `⚽ Gol de ${A}! ${A} ${jd.ga} x ${jd.gb} ${B}` });
+  if (jd.gb > ja.gb) notificar({ sid: depois.id, cat: "jogos", texto: `⚽ Gol de ${B}! ${A} ${jd.ga} x ${jd.gb} ${B}` });
+}
+function vendoSala(sid) { return !document.hidden && $("sala").classList.contains("ativa") && salaId === sid; }
+function plugNotif() { try { return window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications; } catch (e) { return null; } }
+let idNotif = 1;
+function notificar({ sid, cat, texto, silencioso }) {
+  if (!dados.notif[cat]) return;
+  const s = bd().salas.find(x => x.id === sid);
+  const titulo = s ? s.nome : "D-Tabela";
+  const vendo = vendoSala(sid);
+  dados.avisos.unshift({ sid, titulo, texto, t: Date.now(), lido: vendo });
+  dados.avisos = dados.avisos.slice(0, 100);
+  salvar();
+  atualizarBadge();
+  if ($("avisos").classList.contains("ativa")) desenharAvisos();
+  if (vendo || silencioso) return;
+  if (document.hidden) {
+    const LN = plugNotif();
+    if (dados.notif.celular && LN) {
+      LN.schedule({ notifications: [{ id: (Date.now() % 100000000) + (idNotif++), title: titulo, body: texto, extra: { sid } }] }).catch(() => {});
+    }
+  } else {
+    mostrarToast(titulo, texto, sid);
+  }
+}
+let tempoToast = null;
+function mostrarToast(titulo, texto, sid) {
+  $("toastTitulo").textContent = "🔔 " + titulo;
+  $("toastTexto").textContent = texto;
+  $("toast").classList.add("ativa");
+  $("toast").onclick = () => { $("toast").classList.remove("ativa"); if (sid) abrirSala(sid); };
+  clearTimeout(tempoToast);
+  tempoToast = setTimeout(() => $("toast").classList.remove("ativa"), 4500);
+}
+function atualizarBadge() {
+  const n = dados.avisos.filter(a => !a.lido).length;
+  $("badgeAvisos").textContent = n > 99 ? "99+" : n;
+  $("badgeAvisos").classList.toggle("tem", n > 0);
+}
+function marcarLidos(sid) {
+  let mudou = false;
+  dados.avisos.forEach(a => { if (!a.lido && (!sid || a.sid === sid)) { a.lido = true; mudou = true; } });
+  if (mudou) { salvar(); atualizarBadge(); }
+}
+function desenharAvisos() {
+  const lista = $("listaAvisos");
+  if (!dados.avisos.length) { lista.innerHTML = '<p class="vazio">Nenhum aviso ainda.</p>'; return; }
+  lista.innerHTML = dados.avisos.map((a, i) => {
+    const mm = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u.exec(a.texto);
+    const ic = mm ? mm[1] : "🔔";
+    const resto = mm ? a.texto.slice(mm[0].length) : a.texto;
+    return `<div class="aviso ${a.lido ? "" : "novo"}" data-aviso="${i}"><div class="ic">${esc(ic)}</div><div class="tx"><div>${esc(resto)}</div><div class="sub">${esc(a.titulo)} · ${hora(a.t)}</div></div></div>`;
+  }).join("");
+  lista.querySelectorAll("[data-aviso]").forEach(el => el.onclick = () => {
+    const a = dados.avisos[+el.dataset.aviso];
+    if (a && bd().salas.some(x => x.id === a.sid)) abrirSala(a.sid);
+    else mensagem("Essa sala não existe mais.");
+  });
+}
+function desenharConfigNotif() {
+  document.querySelectorAll("[data-notif]").forEach(c => c.checked = !!dados.notif[c.dataset.notif]);
+  $("notifCelularInfo").textContent = plugNotif()
+    ? "Funciona com o app minimizado. Se o Android fechar o app, os avisos ficam guardados no 🔔."
+    : "Para avisar na barra do celular, instale o APK novo (versão com notificações).";
+}
+async function mudarNotif(chave, ligado) {
+  if (chave === "celular" && ligado) {
+    const LN = plugNotif();
+    if (!LN) { mensagem("Para isso, instale o APK novo do D-Tabela (com notificações)."); desenharConfigNotif(); return; }
+    try {
+      const r = await LN.requestPermissions();
+      if (r.display !== "granted") { mensagem("O Android não deu permissão de notificação. Libere em Configurações do celular > Apps > D-Tabela > Notificações."); desenharConfigNotif(); return; }
+    } catch (e) { erro(e); desenharConfigNotif(); return; }
+  }
+  dados.notif[chave] = ligado; salvar();
 }
 
 // ================= CAIXA DE MENSAGEM =================
@@ -537,6 +703,7 @@ function atualizarTela() {
   else if (id === "salas") desenharSalas();
   else if (id === "sala") desenharSala();
   else if (id === "config") desenharConfig();
+  else if (id === "avisos") desenharAvisos();
   else if (id === "painelAdmin") desenharPainelAdmin();
   else if (id === "verPerfil" && perfilAberto) desenharVerPerfil();
 }
@@ -1106,6 +1273,7 @@ function zonas(s) { return s.modo === "classico" && s.membros.length >= 12; }
 let mostrarPen = false;
 function abrirSala(id) {
   salaId = id;
+  marcarLidos(id);
   const s = salaAtual();
   if (s && !online && !s.membros.includes(s.verComo)) s.verComo = s.membros[0];
   if (s && subAba === "chat" && s.status === "espera") subAba = "jogadores";
@@ -1357,6 +1525,7 @@ function jogoHTML(s, j) {
 // ================= CONFIG E PROPRIETÁRIO =================
 function desenharConfig() {
   $("versao").textContent = VERSAO + " (build " + BUILD + ")";
+  desenharConfigNotif();
   let atualizado = false; try { atualizado = !!localStorage.getItem("d_upd_html"); } catch (e) {}
   $("btnUpdReset").style.display = atualizado ? "block" : "none";
   $("statusConexao").textContent = online ? "🟢 Online (Firebase D-Tabela)"
@@ -1485,10 +1654,16 @@ $("btnVoltarAdmin").onclick = () => mudarAba("config");
 $("btnSairAdmin").onclick = sairAdmin;
 $("btnApagarTudo").onclick = apagarTudo;
 $("btnUpd").onclick = () => procurarAtualizacao(false);
+document.querySelectorAll("[data-notif]").forEach(c => c.onchange = () => mudarNotif(c.dataset.notif, c.checked));
+$("btnLerTudo").onclick = () => { marcarLidos(); desenharAvisos(); };
+$("btnLimparAvisos").onclick = () => confirmar("Apagar todos os avisos?", () => { dados.avisos = []; salvar(); atualizarBadge(); desenharAvisos(); });
+// tocar na notificação do celular abre a sala
+try { const LN = plugNotif(); if (LN) LN.addListener("localNotificationActionPerformed", ev => { const sid = ev && ev.notification && ev.notification.extra && ev.notification.extra.sid; if (sid) { entrarNoApp(); abrirSala(sid); } }); } catch (e) {}
 $("btnUpdReset").onclick = voltarOriginal;
 
 // ================= INÍCIO =================
 carregar();
+atualizarBadge();
 conectar();
 try { localStorage.setItem("d_upd_boot", "0"); } catch (e) {} // abriu sem travar
 setTimeout(() => procurarAtualizacao(true), 4000);
