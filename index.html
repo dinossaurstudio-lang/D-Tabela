@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>D-Tabela</title>
+<script>
+// Atualização pelo GitHub: se tiver uma versão mais nova guardada, abre ela.
+// IMPORTANTE: BASE aqui tem que ser igual ao BUILD lá embaixo.
+(function(){var BASE=4;try{
+  if(window.__upd)return;
+  var u=localStorage.getItem('d_upd_html'),v=+localStorage.getItem('d_upd_ver');
+  var tirar=function(){['d_upd_html','d_upd_ver','d_upd_boot'].forEach(function(k){localStorage.removeItem(k);});};
+  if(u&&v>BASE){
+    if(localStorage.getItem('d_upd_boot')==='1'){tirar();} // a atualização travou: volta para a original
+    else{localStorage.setItem('d_upd_boot','1');window.__upd=1;window.__pend=1;
+      setTimeout(function(){window.__pend=0;document.open();document.write(u);document.close();},0);}
+  }else if(u){tirar();} // o APK instalado já é igual ou mais novo
+}catch(e){}})();
+</script>
+<meta name="claude:search" content="App simulador de tabela e placar para torneios entre amigos. Cria perfis de jogadores ou times e salas estilo grupo de conversa com chat, placar fixo no topo, rodízio de juiz e tabelas de rodízio, finais, grupos ou pontos corridos como campeonato de futebol. Visual escuro com amarelo e barra de abas embaixo, como app de celular.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; min-width: 0; }
+  body { background: #101820; color: #f2f2f2; min-height: 100vh; overflow-x: clip; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  .tela { display: none; padding: 16px; padding-bottom: 96px; max-width: 600px; margin: 0 auto; }
+  .tela.ativa { display: block; }
+  h1 { font-size: 30px; margin-bottom: 6px; }
+  h2 { font-size: 21px; margin-bottom: 14px; }
+  h3 { font-size: 16px; margin: 18px 0 8px; color: #f5c400; }
+  p { line-height: 1.5; }
+  button { border: none; border-radius: 12px; padding: 12px 18px; font-size: 16px; font-weight: 600; cursor: pointer; min-height: 44px; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #f5c400; outline-offset: 2px; }
+  .btn-principal { background: #f5c400; color: #111; width: 100%; margin-top: 12px; }
+  .btn-sec { background: #2a3642; color: #fff; }
+  .btn-perigo { background: #c0392b; color: #fff; }
+  .largo { width: 100%; margin-top: 10px; }
+  .peq { padding: 6px 12px; min-height: 36px; font-size: 14px; }
+  input[type=text], input[type=password], textarea, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #3a4652; background: #1b2631; color: #fff; font-size: 16px; }
+  textarea { resize: vertical; min-height: 80px; }
+  label { display: block; margin: 14px 0 6px; font-size: 14px; color: #b8c2cc; }
+  .dica { font-size: 13px; color: #8a96a3; margin-top: 4px; }
+  .caixa-info { background: #1b2631; border-left: 5px solid #f5c400; padding: 16px; border-radius: 10px; }
+  .vazio { color: #8a96a3; text-align: center; margin: 24px 0; }
+  .linha-botoes { display: flex; gap: 10px; margin-top: 18px; }
+  .linha-botoes button { flex: 1; margin-top: 0; }
+  .avatar { width: 56px; height: 56px; border-radius: 50%; border: 4px solid #fff; background: #2a3642 center/cover no-repeat; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
+  .mini { width: 30px; height: 30px; border-width: 2px; font-size: 13px; }
+  .grande { width: 120px; height: 120px; font-size: 44px; border-width: 6px; margin: 6px auto 12px; }
+  .codigo { font-size: 30px; font-weight: 800; letter-spacing: 2px; color: #f5c400; text-align: center; background: #0b1117; padding: 16px; border-radius: 12px; margin: 14px 0; }
+  .selo { display: inline-block; font-size: 12px; background: #f5c400; color: #111; padding: 2px 8px; border-radius: 20px; font-weight: 700; }
+  .lista { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .cartao { display: flex; align-items: center; gap: 12px; background: #1b2631; padding: 10px; border-radius: 12px; cursor: pointer; }
+  .cartao .info { flex: 1; }
+  .cartao .nome { font-size: 17px; font-weight: 600; }
+  .cartao .desc { font-size: 13px; color: #8a96a3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+
+<!-- TELA INICIAL -->
+<div id="inicio" class="tela ativa" style="text-align:center;padding-top:22vh">
+  <div style="font-size:72px">🏆</div>
+  <h1>D-Tabela</h1>
+  <p>Simulador de tabela e placar</p>
+  <p class="dica">D-Studio · Bruno Elias</p>
+  <button class="btn-principal" id="btnComecar">Começar</button>
+</div>
+
+<!-- AVISO -->
+<div id="aviso" class="tela">
+  <div class="caixa-info" style="margin-top:18vh">
+    <h2>⚠️ Aviso</h2>
+    <p>Este app é só para teste, sem nenhuma intenção de lucro. É apenas um treinamento.</p>
+  </div>
+  <button class="btn-principal" id="btnEntendi">Entendi</button>
+</div>
+
+<!-- ABA PERFIS -->
+<div id="perfis" class="tela">
+  <h2>👤 Perfis</h2>
+  <button class="btn-principal" id="btnNovo">+ Criar perfil</button>
+  <button class="btn-sec largo" id="btnRecuperar">🔑 Recuperar perfil com código</button>
+  <div id="listaPerfis" class="lista"></div>
+</div>
+
+<!-- FORMULÁRIO DE PERFIL -->
+<style>
+  .cores { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cor { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; border: 3px solid transparent; }
+  .cor.sel { border-color: #fff; }
+</style>
+<div id="formPerfil" class="tela">
+  <h2 id="tituloForm">Criar perfil</h2>
+  <div id="previewAvatar" class="avatar grande">?</div>
+  <label for="campoNome">Nome</label>
+  <input type="text" id="campoNome" maxlength="24" placeholder="Nome do jogador ou do time">
+  <label for="campoDesc">Descrição</label>
+  <textarea id="campoDesc" maxlength="200" placeholder="Ex.: Sou jogador / Somos um time..."></textarea>
+  <p class="dica">Diga se é jogador ou time, e o que mais quiser.</p>
+  <label for="campoImagem">Imagem</label>
+  <input type="file" id="campoImagem" accept="image/*">
+  <button class="btn-sec largo" id="btnTirarImg">Tirar imagem</button>
+  <label>Cor do círculo</label>
+  <div id="cores" class="cores"></div>
+  <div class="linha-botoes">
+    <button class="btn-sec" id="btnCancelar">Cancelar</button>
+    <button class="btn-principal" id="btnSalvar">Salvar</button>
+  </div>
+</div>
+
+<!-- CÓDIGO CRIADO -->
+<div id="telaCodigo" class="tela" style="text-align:center">
+  <h2>✅ Perfil criado!</h2>
+  <p>Este é o código secreto do seu perfil:</p>
+  <div id="codigoNovo" class="codigo"></div>
+  <div class="caixa-info" style="text-align:left">
+    <p><b>Guarde esse código e não mostre para ninguém.</b> Ele serve para recuperar o perfil se você trocar de celular.</p>
+  </div>
+  <button class="btn-principal" id="btnGuardei">Já guardei</button>
+</div>
+
+<!-- VER PERFIL -->
+<div id="verPerfil" class="tela" style="text-align:center">
+  <div id="verAvatar" class="avatar grande"></div>
+  <h2 id="verNome"></h2>
+  <p id="verDesc" style="color:#b8c2cc;white-space:pre-wrap"></p>
+  <p id="verTrofeus" style="margin-top:14px;font-size:20px"></p>
+  <div id="verCodigoBox" style="display:none">
+    <p style="margin-top:16px">Código secreto:</p>
+    <div id="verCodigo" class="codigo"></div>
+  </div>
+  <div id="verBotoes"></div>
+  <button class="btn-sec largo" id="btnVoltarPerfil">Voltar</button>
+</div>
+
+<!-- RECUPERAR PERFIL -->
+<div id="recuperar" class="tela">
+  <h2>🔑 Recuperar perfil</h2>
+  <p>Digite o código secreto do seu perfil.</p>
+  <label for="campoCodigo">Código</label>
+  <input type="text" id="campoCodigo" placeholder="PERFIL-XXXX" autocapitalize="characters">
+  <div class="linha-botoes">
+    <button class="btn-sec" id="btnCancelarRec">Cancelar</button>
+    <button class="btn-principal" id="btnConfirmarRec">Recuperar</button>
+  </div>
+</div>
+
+<!-- ABA SALAS -->
+<div id="salas" class="tela">
+  <h2>🏟️ Salas</h2>
+  <button class="btn-principal" id="btnNovaSala">+ Criar sala</button>
+  <button class="btn-sec largo" id="btnEntrarSala">🔗 Entrar com código da sala</button>
+  <div id="listaSalas" class="lista"></div>
+  <p class="dica" style="margin-top:16px" id="dicaSalas"></p>
+</div>
+
+<!-- CRIAR SALA -->
+<style>
+  .opcao { display: block; background: #1b2631; border: 2px solid transparent; border-radius: 12px; padding: 12px; margin-bottom: 8px; cursor: pointer; }
+  .opcao.sel { border-color: #f5c400; }
+  .opcao b { display: block; }
+  .opcao span { font-size: 13px; color: #8a96a3; }
+  .linha-check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 15px; color: #f2f2f2; }
+  .linha-check input { width: 22px; height: 22px; }
+</style>
+<div id="formSala" class="tela">
+  <h2>Criar sala</h2>
+  <label for="salaNome">Nome da sala (nome da copa)</label>
+  <input type="text" id="salaNome" maxlength="30" placeholder="Ex.: Copa dos Sobrinhos">
+  <label for="salaMeuPerfil">Você entra com o perfil</label>
+  <select id="salaMeuPerfil"></select>
+  <label>Modo de jogo</label>
+  <div id="opcoesModo"></div>
+  <label class="linha-check" id="linhaReturno"><input type="checkbox" id="salaReturno"> Turno e returno (todos jogam 2 vezes)</label>
+  <label>Ordem dos jogos</label>
+  <div id="opcoesOrdem"></div>
+  <div class="linha-botoes">
+    <button class="btn-sec" id="btnCancelarSala">Cancelar</button>
+    <button class="btn-principal" id="btnCriarSala">Criar</button>
+  </div>
+</div>
+
+<!-- ENTRAR NA SALA -->
+<div id="entrarSala" class="tela">
+  <h2>🔗 Entrar na sala</h2>
+  <label for="campoCodSala">Código da sala</label>
+  <input type="text" id="campoCodSala" placeholder="Ex.: K7PX" autocapitalize="characters" maxlength="4">
+  <label for="entrarPerfil">Entrar com o perfil</label>
+  <select id="entrarPerfil"></select>
+  <div class="linha-botoes">
+    <button class="btn-sec" id="btnCancelarEntrar">Cancelar</button>
+    <button class="btn-principal" id="btnConfirmarEntrar">Entrar</button>
+  </div>
+</div>
+
+<!-- DENTRO DA SALA -->
+<style>
+  .topo-sala { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .topo-sala .info { flex: 1; }
+  .topo-sala h2 { margin: 0; font-size: 19px; }
+  .cod-sala { font-size: 13px; color: #8a96a3; }
+  .cod-sala b { color: #f5c400; letter-spacing: 1px; }
+  .vercomo { white-space: nowrap; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #8a96a3; margin-bottom: 10px; }
+  .vercomo select { padding: 8px; font-size: 15px; }
+  .placar { background: linear-gradient(160deg, #1f3a2a, #14261c); border: 1px solid #2f5a3f; border-radius: 16px; padding: 14px; text-align: center; }
+  .placar.fixo { position: sticky; top: 0; z-index: 3; }
+  .placar .fase { font-size: 12px; color: #a8d5b5; margin-bottom: 8px; }
+  .placar .lados { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; }
+  .placar .lado { display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+  .placar .gols { font-size: 40px; font-weight: 800; letter-spacing: 2px; }
+  .placar .juiz { margin-top: 8px; font-size: 14px; color: #f5c400; }
+  .placar .ctrl { display: flex; gap: 6px; }
+  .placar .ctrl button { padding: 4px 14px; min-height: 40px; font-size: 20px; background: #2a3642; color: #fff; }
+  .placar .aviso-juiz { font-size: 12px; color: #a8d5b5; margin-top: 6px; }
+  .podio { font-size: 15px; line-height: 1.9; }
+  .podio .campeao { font-size: 44px; }
+  .podio .grande { width: 84px; height: 84px; font-size: 32px; }
+  .abas-sala { display: flex; gap: 6px; margin: 12px 0; overflow-x: auto; }
+  .abas-sala button { flex: 1 0 auto; background: #1b2631; color: #b8c2cc; padding: 10px 10px; font-size: 14px; white-space: nowrap; }
+  .abas-sala button.sel { background: #f5c400; color: #111; }
+</style>
+<div id="sala" class="tela">
+  <div class="topo-sala">
+    <button class="btn-sec peq" id="btnSairSala" aria-label="Voltar">←</button>
+    <div class="info">
+      <h2 id="salaTitulo"></h2>
+      <div class="cod-sala">Código da sala: <b id="salaCodigo"></b> · <span id="salaModoTxt"></span></div>
+    </div>
+  </div>
+  <div class="vercomo" id="boxVerComo">👁️ Ver como: <select id="verComo"></select></div>
+  <div class="vercomo" id="boxVoce"></div>
+  <div id="placar" class="placar"></div>
+  <div class="abas-sala" id="abasSala">
+    <button data-sub="chat">💬 Chat</button>
+    <button data-sub="tabela">📊 Tabela</button>
+    <button data-sub="jogos">⚽ Jogos</button>
+    <button data-sub="jogadores">👥 Jogadores</button>
+  </div>
+  <div id="subConteudo"></div>
+</div>
+
+<!-- ABA CONFIG -->
+<div id="config" class="tela">
+  <h2>⚙️ Config.</h2>
+  <p>Versão: <span id="versao"></span></p>
+  <p id="statusConexao" style="margin-top:10px"></p>
+  <p id="idCelular" class="dica"></p>
+  <p id="statusAdmin" style="margin-top:10px"></p>
+  <button class="btn-sec largo" id="btnAdmin">👑 Modo Proprietário</button>
+  <h3>Atualizar app</h3>
+  <div class="caixa-info">
+    <p id="updTexto">As atualizações vêm do GitHub. Seus perfis e salas são mantidos.</p>
+    <button class="btn-principal" id="btnUpd">🔄 Procurar atualização</button>
+    <button class="btn-sec largo" id="btnUpdReset" style="display:none">Voltar à versão original do APK</button>
+  </div>
+  <button class="btn-perigo largo" id="btnApagarTudo" style="margin-top:24px">Apagar dados locais deste celular</button>
+</div>
+
+<!-- PAINEL DO PROPRIETÁRIO -->
+<div id="painelAdmin" class="tela">
+  <h2>👑 Painel do Proprietário</h2>
+  <p class="dica">Só você vê esta tela: todos os perfis com os códigos secretos.</p>
+  <div id="listaAdmin" class="lista"></div>
+  <button class="btn-sec largo" id="btnSairAdmin">Sair do modo proprietário</button>
+  <button class="btn-sec largo" id="btnVoltarAdmin">Voltar</button>
+</div>
+
+<!-- SENHA DO PROPRIETÁRIO -->
+<div id="telaSenha" class="tela">
+  <h2 id="tituloSenha">👑 Modo Proprietário</h2>
+  <p id="textoSenha"></p>
+  <label for="campoSenha">Senha</label>
+  <input type="password" id="campoSenha">
+  <div class="linha-botoes">
+    <button class="btn-sec" id="btnCancelarSenha">Cancelar</button>
+    <button class="btn-principal" id="btnOkSenha">Entrar</button>
+  </div>
+</div>
+
+<!-- BARRA DE ABAS -->
+<style>
+  #abas { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #0b1117; border-top: 1px solid #2a3642; z-index: 5; }
+  #abas.ativa { display: flex; }
+  #abas button { flex: 1; background: none; color: #8a96a3; border-radius: 0; padding: 10px 4px; font-size: 13px; }
+  #abas button.sel { color: #f5c400; }
+</style>
+<div id="abas">
+  <button data-aba="perfis">👤<br>Perfis</button>
+  <button data-aba="salas">🏟️<br>Salas</button>
+  <button data-aba="config">⚙️<br>Config.</button>
+</div>
+
+<!-- CAIXA DE MENSAGEM -->
+<style>
+  #modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 10; align-items: center; justify-content: center; padding: 20px; }
+  #modal.ativa { display: flex; }
+  #modal .caixa { background: #1b2631; border-radius: 14px; padding: 20px; width: 100%; max-width: 360px; }
+  #modal p { margin-bottom: 16px; font-size: 17px; }
+  /* conteúdo das sub-abas da sala */
+  .chat { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; padding: 4px 2px; }
+  .msg { display: flex; gap: 8px; align-items: flex-start; }
+  .msg .balao { background: #1b2631; border-radius: 4px 14px 14px 14px; padding: 8px 12px; max-width: 80%; }
+  .msg .autor { font-size: 12px; font-weight: 700; }
+  .msg .hora { font-size: 11px; color: #8a96a3; margin-left: 6px; font-weight: 400; }
+  .msg.eu { flex-direction: row-reverse; }
+  .msg.eu .balao { background: #3b3410; border-radius: 14px 4px 14px 14px; }
+  .sistema { align-self: center; background: #0b1117; color: #b8c2cc; font-size: 13px; padding: 6px 12px; border-radius: 20px; text-align: center; max-width: 90%; }
+  .enviar { display: flex; gap: 8px; margin-top: 10px; }
+  .enviar input { flex: 1; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { color: #8a96a3; font-weight: 600; font-size: 12px; text-align: center; padding: 6px 4px; }
+  td { padding: 7px 4px; text-align: center; border-top: 1px solid #22303c; }
+  td.nome-t { text-align: left; white-space: nowrap; }
+  td.nome-t span { display: inline-flex; align-items: center; gap: 6px; }
+  tr.sobe td:first-child { box-shadow: inset 4px 0 #2ecc71; }
+  tr.cai td:first-child { box-shadow: inset 4px 0 #e74c3c; }
+  .legenda { font-size: 12px; color: #8a96a3; margin-top: 6px; }
+  .jogo { display: flex; align-items: center; gap: 8px; background: #1b2631; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+  .jogo .meio { flex: 1; font-size: 15px; }
+  .jogo .sub { font-size: 12px; color: #8a96a3; }
+  .jogo.aovivo { border: 2px solid #2ecc71; }
+</style>
+<div id="modal">
+  <div class="caixa">
+    <p id="modalTexto"></p>
+    <div class="linha-botoes" style="margin-top:0">
+      <button id="modalNao" class="btn-sec">Cancelar</button>
+      <button id="modalSim" class="btn-principal">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+if (!window.__pend) {
+// ================= CONFIGURAÇÃO =================
+const BUILD = 4; // número da versão: aumente a cada atualização (e o BASE lá em cima também)
+const VERSAO = "3.1 - D-Tabela online";
+const UPD_URL = "https://raw.githubusercontent.com/dinossaurstudio-lang/D-Tabela/main/index.html";
+const CHAVE = "bruno-elias-dados";
+const CORES = ["#f5c400", "#e74c3c", "#3498db", "#2ecc71", "#9b59b6", "#e67e22", "#1abc9c", "#ffffff", "#ff69b4", "#555555"];
+const LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sem 0/O e 1/I para não confundir
+
+// Firebase do projeto D-Tabela
+const firebaseConfig = {
+  apiKey: "AIzaSyD6R_78hGEJf4Qbb_z2bioS1CiSq3bDsVU",
+  authDomain: "d-tabela.firebaseapp.com",
+  databaseURL: "https://d-tabela-default-rtdb.firebaseio.com",
+  projectId: "d-tabela",
+  storageBucket: "d-tabela.firebasestorage.app",
+  messagingSenderId: "653765524093",
+  appId: "1:653765524093:web:a5683541f694b0c62f0f14"
+};
+const FB_VERSAO = "10.14.1";
+
+// Modos de jogo (formato da tabela)
+const MODOS = {
+  rodizio:  { nome: "Rodízio",            desc: "Todos contra todos, uma vez. De 3 a 20 jogadores.", min: 3, max: 20 },
+  finais4:  { nome: "Rodízio + finais",   desc: "4 jogadores: rodízio, depois final (1º x 2º) e disputa de 3º.", min: 4, max: 4 },
+  grupos6:  { nome: "Dois grupos",        desc: "6 jogadores: grupos A e B de 3, depois final e disputa de 3º.", min: 6, max: 6 },
+  classico: { nome: "Clássico de futebol", desc: "Pontos corridos (3/1/0), estilo Brasileirão. Com 12 ou mais, 4 primeiros sobem e 4 últimos caem.", min: 3, max: 20 }
+};
+const ORDENS = {
+  sorteio: { nome: "Sorteio", desc: "O app sorteia a ordem dos jogos." },
+  manual:  { nome: "Manual",  desc: "O dono da sala escolhe qual jogo começa." }
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const limpar = o => JSON.parse(JSON.stringify(o)); // tira "undefined" antes de mandar pro Firebase
+
+// ================= ESTADO =================
+// Modo local: tudo fica no celular (sem internet). Modo online: tudo fica no Firebase.
+let dados = { avisoVisto: false, meuId: null, senhaAdmin: null, souAdmin: false, perfis: [], salas: [], eventos: [] };
+let online = false, conexao = "conectando";
+let auth = null, db = null;
+let nuvem = { perfis: [], salas: [] };
+let codigos = {};        // id do perfil -> código secreto (só os meus, ou todos se proprietário)
+let admins = {};         // ids dos celulares proprietários
+let mensagensSala = {};  // id da sala -> mensagens
+const bd = () => online ? nuvem : dados;
+
+function meuId() { return online ? (auth && auth.currentUser ? auth.currentUser.uid : null) : dados.meuId; }
+function souAdmin() { return online ? !!admins[meuId()] : dados.souAdmin; }
+
+function carregar() {
+  try {
+    const salvo = localStorage.getItem(CHAVE);
+    if (salvo) dados = Object.assign(dados, JSON.parse(salvo));
+  } catch (e) {}
+  if (!dados.salas) dados.salas = [];
+  if (!dados.meuId) { dados.meuId = "cel-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8); salvar(); }
+}
+function salvar() {
+  try { localStorage.setItem(CHAVE, JSON.stringify(dados)); }
+  catch (e) { mensagem("Não deu para salvar. Talvez as imagens estejam grandes demais."); }
+}
+
+// ================= CONEXÃO COM O FIREBASE =================
+function carregarScript(src) {
+  return new Promise((ok, erro) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = ok; s.onerror = () => erro(new Error("sem internet"));
+    document.head.appendChild(s);
+  });
+}
+function comTempo(promessa, ms) {
+  return Promise.race([promessa, new Promise((_, erro) => setTimeout(() => erro(new Error("demorou demais")), ms))]);
+}
+async function conectar() {
+  try {
+    if (!window.firebase)
+      for (const lib of ["app", "auth", "database"])
+        await comTempo(carregarScript(`https://www.gstatic.com/firebasejs/${FB_VERSAO}/firebase-${lib}-compat.js`), 10000);
+    if (!(firebase.apps && firebase.apps.length)) firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.database();
+    // Login anônimo: cada celular ganha uma identificação invisível
+    await comTempo(new Promise((ok, erro) => {
+      let pediu = false;
+      const parar = auth.onAuthStateChanged(u => {
+        if (u) { parar(); ok(u); }
+        else if (!pediu) { pediu = true; auth.signInAnonymously().catch(erro); }
+      });
+    }), 15000);
+    online = true; conexao = "online";
+    ouvirFirebase();
+  } catch (e) {
+    online = false; conexao = "local";
+    console.log("Firebase indisponível:", e);
+  }
+  atualizarTela();
+}
+
+let ouvintesSalas = {};
+function ouvirFirebase() {
+  db.ref("config/admins").on("value", s => { admins = s.val() || {}; buscarCodigos(); atualizarTela(); });
+  db.ref("perfis").on("value", s => {
+    nuvem.perfis = Object.entries(s.val() || {}).map(([id, p]) => ({ ...p, id, trofeus: p.trofeus || {} }))
+      .sort((a, b) => (a.criadoEm || 0) - (b.criadoEm || 0));
+    buscarCodigos(); atualizarTela();
+  });
+  db.ref("usuarios/" + meuId() + "/salas").on("value", s => {
+    const ids = Object.keys(s.val() || {});
+    ids.forEach(sid => {
+      if (ouvintesSalas[sid]) return;
+      ouvintesSalas[sid] = db.ref("salas/" + sid).on("value", sn => {
+        const v = sn.val();
+        nuvem.salas = nuvem.salas.filter(x => x.id !== sid);
+        if (v) { normalizar(v); v.id = sid; nuvem.salas.push(v); }
+        nuvem.salas.sort((a, b) => (b.criadaEm || 0) - (a.criadaEm || 0));
+        atualizarTela();
+      });
+    });
+    Object.keys(ouvintesSalas).forEach(sid => {
+      if (ids.includes(sid)) return;
+      db.ref("salas/" + sid).off("value", ouvintesSalas[sid]);
+      delete ouvintesSalas[sid];
+      nuvem.salas = nuvem.salas.filter(x => x.id !== sid);
+    });
+    atualizarTela();
+  });
+}
+
+// Busca os códigos secretos que eu posso ver
+function buscarCodigos() {
+  if (!online) return;
+  nuvem.perfis.forEach(p => {
+    if (p.id in codigos) return;
+    if (p.dono !== meuId() && !souAdmin()) return;
+    codigos[p.id] = null;
+    db.ref("codigos/" + p.id).once("value").then(s => { codigos[p.id] = s.val(); atualizarTela(); }).catch(() => {});
+  });
+}
+
+let ouvinteMsg = null;
+function ouvirMensagens(sid) {
+  if (!online) return;
+  if (ouvinteMsg && ouvinteMsg.sid === sid) return;
+  if (ouvinteMsg) ouvinteMsg.ref.off("value", ouvinteMsg.cb);
+  const ref = db.ref("mensagens/" + sid).limitToLast(300);
+  const cb = ref.on("value", s => {
+    mensagensSala[sid] = Object.values(s.val() || {}).sort((a, b) => (a.t || 0) - (b.t || 0));
+    if ($("sala").classList.contains("ativa") && subAba === "chat") atualizarChat();
+  });
+  ouvinteMsg = { sid, ref, cb };
+}
+
+// Deixa a sala com todos os campos (o Firebase apaga campos vazios)
+function normalizar(s) {
+  s.membros = s.membros ? Object.values(s.membros) : [];
+  s.jogos = (s.jogos ? Object.values(s.jogos) : []).map(j => ({ ga: 0, gb: 0, juiz: null, pen: null, grupo: null, ...j }));
+  s.apitos = s.apitos || {};
+  s.ultimoApito = s.ultimoApito || {};
+  s.podio = s.podio ? Object.values(s.podio) : null;
+  s.grupos = s.grupos ? { A: Object.values(s.grupos.A || {}), B: Object.values(s.grupos.B || {}) } : null;
+  return s;
+}
+
+// ================= CAIXA DE MENSAGEM =================
+function abrirModal(texto, aoConfirmar, soOk) {
+  $("modalTexto").textContent = texto;
+  $("modalNao").style.display = soOk ? "none" : "block";
+  $("modal").classList.add("ativa");
+  $("modalSim").onclick = () => { fecharModal(); if (aoConfirmar) aoConfirmar(); };
+  $("modalNao").onclick = fecharModal;
+}
+function fecharModal() { $("modal").classList.remove("ativa"); }
+function mensagem(t) { abrirModal(t, null, true); }
+function confirmar(t, fn) { abrirModal(t, fn, false); }
+function erro(e) { mensagem("Deu um erro: " + (e && e.message ? e.message : e)); }
+
+// ================= NAVEGAÇÃO =================
+function mostrarTela(id) {
+  document.querySelectorAll(".tela").forEach(t => t.classList.remove("ativa"));
+  $(id).classList.add("ativa");
+  window.scrollTo(0, 0);
+}
+function mudarAba(aba) {
+  mostrarTela(aba);
+  document.querySelectorAll("#abas button").forEach(b => b.classList.toggle("sel", b.dataset.aba === aba));
+  atualizarTela();
+}
+function entrarNoApp() {
+  dados.avisoVisto = true; salvar();
+  $("abas").classList.add("ativa");
+  mudarAba("perfis");
+}
+// Redesenha a tela aberta quando chegam dados novos
+function atualizarTela() {
+  const ativa = document.querySelector(".tela.ativa");
+  if (!ativa) return;
+  const id = ativa.id;
+  if (id === "perfis") desenharPerfis();
+  else if (id === "salas") desenharSalas();
+  else if (id === "sala") desenharSala();
+  else if (id === "config") desenharConfig();
+  else if (id === "painelAdmin") desenharPainelAdmin();
+  else if (id === "verPerfil" && perfilAberto) desenharVerPerfil();
+}
+
+// ================= AJUDANTES =================
+function podeEditar(p) { return souAdmin() || p.dono === meuId(); }
+function perfil(id) { return bd().perfis.find(p => p.id === id) || { id, nome: "(removido)", cor: "#555", imagem: null }; }
+function meusPerfis() { return bd().perfis.filter(p => p.dono === meuId()); }
+function codigoDe(p) { return online ? codigos[p.id] : p.codigo; }
+function sortear(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function hora(t) { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+function sorteiaLetras(n) { let c = ""; for (let i = 0; i < n; i++) c += LETRAS[Math.floor(Math.random() * LETRAS.length)]; return c; }
+
+function novoCodigo() {
+  let c;
+  do { c = "PERFIL-" + sorteiaLetras(4); } while (bd().perfis.some(p => codigoDe(p) === c));
+  return c;
+}
+function novoCodigoSala() {
+  let c;
+  do { c = sorteiaLetras(4); } while (bd().salas.some(s => s.codigo === c));
+  return c;
+}
+
+function desenharAvatar(el, p) {
+  el.style.borderColor = p.cor;
+  if (p.imagem) { el.style.backgroundImage = `url(${p.imagem})`; el.textContent = ""; }
+  else { el.style.backgroundImage = "none"; el.textContent = (p.nome || "?").charAt(0).toUpperCase(); }
+}
+function avatarHTML(p, cls) {
+  const bg = p.imagem ? `background-image:url(${p.imagem});` : "";
+  const letra = p.imagem ? "" : esc((p.nome || "?").charAt(0).toUpperCase());
+  return `<div class="avatar ${cls || ""}" style="border-color:${esc(p.cor)};${bg}">${letra}</div>`;
+}
+function textoTrofeus(t) { t = t || {}; return `🥇 ${t.ouro || 0}   🥈 ${t.prata || 0}   🥉 ${t.bronze || 0}`; }
+
+// Embaralha a senha (SHA-256) para não ficar guardada às claras
+async function embaralhar(texto) {
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("bruno-elias:" + texto));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch (e) { let h = 0; for (const ch of texto) h = (h * 31 + ch.charCodeAt(0)) | 0; return "s" + h; }
+}
+
+// ================= PERFIS =================
+function criarCartao(p, mostrarCodigo) {
+  const c = document.createElement("div");
+  c.className = "cartao";
+  const av = document.createElement("div"); av.className = "avatar"; desenharAvatar(av, p);
+  const info = document.createElement("div"); info.className = "info";
+  const nome = document.createElement("div"); nome.className = "nome"; nome.textContent = p.nome;
+  if (p.dono === meuId()) { const s = document.createElement("span"); s.className = "selo"; s.textContent = "meu"; nome.append(" ", s); }
+  if (p.dono === "simulado") { const s = document.createElement("span"); s.className = "selo"; s.style.background = "#2a3642"; s.style.color = "#b8c2cc"; s.textContent = "teste"; nome.append(" ", s); }
+  const desc = document.createElement("div"); desc.className = "desc";
+  desc.textContent = mostrarCodigo ? (codigoDe(p) || "carregando…") : (p.descricao || "Sem descrição");
+  info.append(nome, desc);
+  c.append(av, info);
+  c.onclick = () => abrirPerfil(p.id);
+  return c;
+}
+function desenharPerfis() {
+  const lista = $("listaPerfis");
+  lista.innerHTML = "";
+  if (conexao === "conectando") { lista.innerHTML = '<p class="vazio">⏳ Conectando…</p>'; return; }
+  if (!bd().perfis.length) { lista.innerHTML = '<p class="vazio">Nenhum perfil ainda. Toque em "+ Criar perfil".</p>'; return; }
+  bd().perfis.forEach(p => lista.appendChild(criarCartao(p, false)));
+}
+
+let voltarPara = "perfis", perfilAberto = null;
+function abrirPerfil(id) {
+  if (!bd().perfis.some(x => x.id === id)) return;
+  voltarPara = $("painelAdmin").classList.contains("ativa") ? "painelAdmin" : "perfis";
+  perfilAberto = id;
+  mostrarTela("verPerfil");
+  desenharVerPerfil();
+}
+function desenharVerPerfil() {
+  const p = bd().perfis.find(x => x.id === perfilAberto);
+  if (!p) { voltar(); return; }
+  desenharAvatar($("verAvatar"), p);
+  $("verNome").textContent = p.nome;
+  $("verDesc").textContent = p.descricao || "Sem descrição";
+  $("verTrofeus").textContent = textoTrofeus(p.trofeus);
+  const ver = podeEditar(p);
+  $("verCodigoBox").style.display = ver ? "block" : "none";
+  $("verCodigo").textContent = ver ? (codigoDe(p) || "carregando…") : "";
+  const botoes = $("verBotoes");
+  botoes.innerHTML = "";
+  if (ver) {
+    const ed = document.createElement("button");
+    ed.className = "btn-principal"; ed.textContent = "✏️ Editar perfil";
+    ed.onclick = () => abrirFormulario(p.id);
+    const ap = document.createElement("button");
+    ap.className = "btn-perigo largo"; ap.textContent = "🗑️ Apagar perfil";
+    ap.onclick = () => confirmar(`Apagar o perfil de ${p.nome}?`, () => apagarPerfil(p));
+    botoes.append(ed, ap);
+  }
+}
+async function apagarPerfil(p) {
+  try {
+    if (online) {
+      const c = codigos[p.id];
+      const u = { ["perfis/" + p.id]: null, ["codigos/" + p.id]: null };
+      if (c) u["codigoIndex/" + c] = null;
+      await db.ref().update(u);
+    } else {
+      dados.perfis = dados.perfis.filter(x => x.id !== p.id); salvar();
+    }
+    perfilAberto = null;
+    voltar();
+  } catch (e) { erro(e); }
+}
+function voltar() { if (voltarPara === "painelAdmin") abrirPainelAdmin(); else mudarAba("perfis"); }
+
+let editando = null, imagemAtual = null, corAtual = CORES[0];
+function abrirFormulario(id = null) {
+  editando = id;
+  const p = bd().perfis.find(x => x.id === id);
+  $("tituloForm").textContent = p ? "Editar perfil" : "Criar perfil";
+  $("campoNome").value = p ? p.nome : "";
+  $("campoDesc").value = p ? (p.descricao || "") : "";
+  $("campoImagem").value = "";
+  imagemAtual = p ? (p.imagem || null) : null;
+  corAtual = p ? p.cor : CORES[0];
+  desenharCores(); atualizarPreview();
+  mostrarTela("formPerfil");
+}
+function desenharCores() {
+  const caixa = $("cores"); caixa.innerHTML = "";
+  CORES.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "cor" + (c === corAtual ? " sel" : "");
+    b.style.background = c; b.setAttribute("aria-label", "Cor " + c);
+    b.onclick = () => { corAtual = c; desenharCores(); atualizarPreview(); };
+    caixa.appendChild(b);
+  });
+}
+function atualizarPreview() { desenharAvatar($("previewAvatar"), { nome: $("campoNome").value, imagem: imagemAtual, cor: corAtual }); }
+
+function carregarImagem(ev) {
+  const arq = ev.target.files[0];
+  if (!arq) return;
+  const leitor = new FileReader();
+  leitor.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const tam = 160, cv = document.createElement("canvas");
+      cv.width = tam; cv.height = tam;
+      const lado = Math.min(img.width, img.height);
+      cv.getContext("2d").drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, tam, tam);
+      imagemAtual = cv.toDataURL("image/jpeg", 0.8);
+      atualizarPreview();
+    };
+    img.src = leitor.result;
+  };
+  leitor.readAsDataURL(arq);
+}
+
+async function salvarPerfil() {
+  const nome = $("campoNome").value.trim();
+  const descricao = $("campoDesc").value.trim();
+  if (!nome) { mensagem("Coloque um nome."); return; }
+  $("btnSalvar").disabled = true;
+  try {
+    if (editando) {
+      const p = bd().perfis.find(x => x.id === editando);
+      if (!p || !podeEditar(p)) { mensagem("Só o dono pode editar este perfil."); return; }
+      if (online) await db.ref("perfis/" + p.id).update({ nome, descricao, imagem: imagemAtual || null, cor: corAtual });
+      else { Object.assign(p, { nome, descricao, imagem: imagemAtual, cor: corAtual }); salvar(); }
+      abrirPerfil(p.id);
+    } else {
+      const codigo = novoCodigo();
+      const novo = { nome, descricao, imagem: imagemAtual || null, cor: corAtual, dono: meuId(),
+                     trofeus: { ouro: 0, prata: 0, bronze: 0 }, criadoEm: Date.now() };
+      if (online) {
+        const id = db.ref("perfis").push().key;
+        codigos[id] = codigo;
+        await db.ref().update({ ["perfis/" + id]: novo, ["codigos/" + id]: codigo, ["codigoIndex/" + codigo]: id });
+      } else {
+        dados.perfis.push({ ...novo, id: "p-" + Date.now(), codigo }); salvar();
+      }
+      $("codigoNovo").textContent = codigo;
+      mostrarTela("telaCodigo");
+    }
+  } catch (e) { erro(e); }
+  finally { $("btnSalvar").disabled = false; }
+}
+
+async function recuperarPerfil() {
+  let cod = $("campoCodigo").value.trim().toUpperCase().replace(/\s/g, "");
+  if (!cod) return;
+  if (!cod.startsWith("PERFIL-")) cod = "PERFIL-" + cod.replace(/^PERFIL/, "");
+  try {
+    if (online) {
+      const pid = (await db.ref("codigoIndex/" + cod).once("value")).val();
+      if (!pid) { mensagem("Código não encontrado. Confira e tente de novo."); return; }
+      // a "prova" mostra para o Firebase que eu sei o código
+      await db.ref().update({ ["perfis/" + pid + "/dono"]: meuId(), ["provas/" + pid + "/" + meuId()]: cod });
+      codigos[pid] = cod;
+      mensagem(`Pronto! O perfil de ${perfil(pid).nome} agora é seu neste celular.`);
+    } else {
+      const p = dados.perfis.find(x => x.codigo === cod);
+      if (!p) { mensagem("Código não encontrado. Confira e tente de novo."); return; }
+      p.dono = dados.meuId; salvar();
+      mensagem(`Pronto! O perfil de ${p.nome} agora é seu neste celular.`);
+    }
+    mudarAba("perfis");
+  } catch (e) { erro(e); }
+}
+
+// ================= SALAS: LISTA, CRIAR, ENTRAR =================
+function desenharSalas() {
+  $("dicaSalas").textContent = online
+    ? "🟢 Online: cada jogador entra pelo próprio celular com o código da sala."
+    : conexao === "conectando" ? "⏳ Conectando ao servidor…"
+    : "⚪ Modo local (sem internet): as salas ficam só neste celular e os outros jogadores são simulados.";
+  const lista = $("listaSalas");
+  const salas = bd().salas;
+  if (!salas.length) { lista.innerHTML = '<p class="vazio">Nenhuma sala ainda.</p>'; return; }
+  const st = { espera: "⏳ Aguardando jogadores", jogando: "⚽ Em andamento", fim: "🏆 Encerrada" };
+  lista.innerHTML = salas.map(s => `
+    <div class="cartao" data-sala="${esc(s.id)}">
+      <div class="avatar" style="border-color:#f5c400">🏟️</div>
+      <div class="info">
+        <div class="nome">${esc(s.nome)}</div>
+        <div class="desc">${esc((MODOS[s.modo] || MODOS.rodizio).nome)} · ${s.membros.length} jogadores · ${st[s.status] || ""}</div>
+      </div>
+    </div>`).join("");
+  lista.querySelectorAll("[data-sala]").forEach(el => el.onclick = () => abrirSala(el.dataset.sala));
+}
+
+let modoEscolhido = "rodizio", ordemEscolhida = "sorteio";
+function opcoesHTML(obj, escolhido, attr) {
+  return Object.entries(obj).map(([k, v]) =>
+    `<div class="opcao ${k === escolhido ? "sel" : ""}" data-${attr}="${k}"><b>${esc(v.nome)}</b><span>${esc(v.desc)}</span></div>`).join("");
+}
+function desenharFormSala() {
+  $("opcoesModo").innerHTML = opcoesHTML(MODOS, modoEscolhido, "modo");
+  $("opcoesOrdem").innerHTML = opcoesHTML(ORDENS, ordemEscolhida, "ordem");
+  $("linhaReturno").style.display = modoEscolhido === "classico" ? "flex" : "none";
+  document.querySelectorAll("[data-modo]").forEach(el => el.onclick = () => { modoEscolhido = el.dataset.modo; desenharFormSala(); });
+  document.querySelectorAll("[data-ordem]").forEach(el => el.onclick = () => { ordemEscolhida = el.dataset.ordem; desenharFormSala(); });
+}
+function opcoesPerfis(sel, lista) {
+  sel.innerHTML = lista.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join("");
+}
+function abrirFormSala() {
+  const meus = meusPerfis();
+  if (!meus.length) { mensagem("Primeiro crie o seu perfil na aba Perfis."); return; }
+  $("salaNome").value = "";
+  $("salaReturno").checked = false;
+  opcoesPerfis($("salaMeuPerfil"), meus);
+  desenharFormSala();
+  mostrarTela("formSala");
+}
+async function criarSala() {
+  const nome = $("salaNome").value.trim();
+  if (!nome) { mensagem("Dê um nome para a sala."); return; }
+  const eu = $("salaMeuPerfil").value;
+  const s = {
+    id: null, codigo: novoCodigoSala(), nome, dono: meuId(), criador: eu,
+    modo: modoEscolhido, returno: modoEscolhido === "classico" && $("salaReturno").checked, ordem: ordemEscolhida,
+    membros: [eu], status: "espera", jogos: [], apitos: {}, ultimoApito: {}, podio: null, grupos: null, criadaEm: Date.now()
+  };
+  const aviso = `🏟️ ${perfil(eu).nome} criou a sala "${nome}"`;
+  $("btnCriarSala").disabled = true;
+  try {
+    if (online) {
+      s.id = db.ref("salas").push().key;
+      nuvem.salas.unshift(normalizar(limpar(s)));
+      await db.ref().update({
+        ["salas/" + s.id]: limpar(s),
+        ["codigoSala/" + s.codigo]: s.id,
+        ["usuarios/" + meuId() + "/salas/" + s.id]: true
+      });
+      await enviarSistema(s.id, [aviso]);
+    } else {
+      s.id = "s-" + Date.now(); s.mensagens = []; s.verComo = eu;
+      s.mensagens.push({ tipo: "sistema", texto: aviso, t: Date.now() });
+      dados.salas.unshift(s); salvar();
+    }
+    subAba = "jogadores";
+    abrirSala(s.id);
+  } catch (e) { erro(e); }
+  finally { $("btnCriarSala").disabled = false; }
+}
+function abrirEntrar() {
+  const meus = meusPerfis();
+  if (!meus.length) { mensagem("Primeiro crie o seu perfil na aba Perfis."); return; }
+  $("campoCodSala").value = "";
+  opcoesPerfis($("entrarPerfil"), meus);
+  mostrarTela("entrarSala");
+}
+async function confirmarEntrar() {
+  const cod = $("campoCodSala").value.trim().toUpperCase();
+  const pid = $("entrarPerfil").value;
+  if (!cod) return;
+  try {
+    let sid;
+    if (online) sid = (await db.ref("codigoSala/" + cod).once("value")).val();
+    else { const s = dados.salas.find(x => x.codigo === cod); sid = s && s.id; }
+    if (!sid) { mensagem("Sala não encontrada. Confira o código."); return; }
+    const ok = await alterarSala(sid, (s, msgs) => {
+      if (s.membros.includes(pid)) return;
+      if (online && s.membros.some(m => perfil(m).dono === meuId())) return "Você já está nessa sala com outro perfil.";
+      if (s.status !== "espera") return "Essa copa já começou. Não dá para entrar agora.";
+      if (s.membros.length >= MODOS[s.modo].max) return "A sala está cheia.";
+      s.membros.push(pid);
+      msgs.push(`👋 ${perfil(pid).nome} entrou na sala`);
+    });
+    if (!ok) return;
+    if (online) await db.ref("usuarios/" + meuId() + "/salas/" + sid).set(true);
+    else { dados.salas.find(x => x.id === sid).verComo = pid; salvar(); }
+    abrirSala(sid);
+  } catch (e) { erro(e); }
+}
+
+// ================= SALA: SALVAR MUDANÇAS =================
+// Toda mudança na sala passa por aqui. Online, usa "transação" do Firebase
+// para dois celulares não estragarem a mudança um do outro.
+async function alterarSala(sid, fn) {
+  if (!online) {
+    const s = dados.salas.find(x => x.id === sid);
+    if (!s) return false;
+    const msgs = [], efeitos = [];
+    const problema = fn(s, msgs, efeitos);
+    if (problema) { mensagem(problema); return false; }
+    msgs.forEach((t, i) => s.mensagens.push({ tipo: "sistema", texto: t, t: Date.now() + i }));
+    aplicarEfeitos(efeitos);
+    salvar(); atualizarTela();
+    return true;
+  }
+  let msgs = [], efeitos = [], problema = null;
+  try {
+    const r = await db.ref("salas/" + sid).transaction(atual => {
+      if (!atual) return atual;
+      normalizar(atual);
+      msgs = []; efeitos = []; problema = null;
+      problema = fn(atual, msgs, efeitos) || null;
+      if (problema) return; // cancela
+      return limpar(atual);
+    });
+    if (problema) { mensagem(problema); return false; }
+    if (!r.committed) return false;
+    await enviarSistema(sid, msgs);
+    aplicarEfeitos(efeitos);
+    return true;
+  } catch (e) { erro(e); return false; }
+}
+async function enviarSistema(sid, textos) {
+  if (!online || !textos.length) return;
+  const agora = Date.now();
+  await Promise.all(textos.map((texto, i) => db.ref("mensagens/" + sid).push({ tipo: "sistema", texto, t: agora + i })));
+}
+// Troféus vão para o perfil de cada jogador
+function aplicarEfeitos(efeitos) {
+  efeitos.forEach(ef => {
+    if (!ef.trofeu) return;
+    if (online) {
+      if (!nuvem.perfis.some(p => p.id === ef.trofeu)) return;
+      db.ref("perfis/" + ef.trofeu + "/trofeus/" + ef.tipo).transaction(v => (v || 0) + 1);
+    } else {
+      const p = dados.perfis.find(x => x.id === ef.trofeu);
+      if (p) { p.trofeus = p.trofeus || { ouro: 0, prata: 0, bronze: 0 }; p.trofeus[ef.tipo] = (p.trofeus[ef.tipo] || 0) + 1; }
+    }
+  });
+}
+
+// ================= SALA: REGRAS DO JOGO =================
+let salaId = null, subAba = "chat";
+const salaAtual = () => bd().salas.find(s => s.id === salaId);
+
+// Quem sou eu nesta sala? Online: o meu perfil que está na sala. Local: o "Ver como".
+function euNaSala(s) {
+  if (!online) return s.verComo;
+  return s.membros.find(pid => perfil(pid).dono === meuId()) || null;
+}
+function souDonoSala(s) { return s.dono === meuId(); }
+function mensagensDe(s) { return online ? (mensagensSala[s.id] || []) : (s.mensagens || []); }
+
+function eliminatorio(j) { return j.fase === "final" || j.fase === "terceiro"; }
+function vencedor(j) { return j.ga > j.gb ? j.a : j.gb > j.ga ? j.b : j.pen; }
+function perdedor(j) { const v = vencedor(j); return v === j.a ? j.b : v === j.b ? j.a : null; }
+function jogoAoVivo(s) { return s.jogos.find(j => j.status === "aovivo"); }
+function nomeFase(j) {
+  if (j.fase === "final") return "🏆 Final";
+  if (j.fase === "terceiro") return "🥉 Disputa de 3º lugar";
+  if (j.fase === "grupo") return "Grupo " + j.grupo + " · rodada " + j.rodada;
+  return "Rodada " + j.rodada;
+}
+
+// Rodadas "todos contra todos" (método do círculo)
+function rodadas(ids) {
+  const a = [...ids]; if (a.length % 2) a.push(null);
+  const n = a.length, res = [];
+  for (let r = 0; r < n - 1; r++) {
+    const jogos = [];
+    for (let i = 0; i < n / 2; i++) {
+      const x = a[i], y = a[n - 1 - i];
+      if (x && y) jogos.push(r % 2 ? [y, x] : [x, y]);
+    }
+    res.push(jogos);
+    a.splice(1, 0, a.pop());
+  }
+  return res;
+}
+let contJogo = 0;
+function novoJogo(a, b, fase, rodada, grupo) {
+  return { id: "j" + Date.now().toString(36) + (contJogo++), a, b, ga: 0, gb: 0, juiz: null, status: "pendente", fase, rodada, grupo: grupo || null, pen: null };
+}
+
+function gerarJogos(s) {
+  const m = s.ordem === "sorteio" ? sortear(s.membros) : [...s.membros];
+  s.jogos = [];
+  if (s.modo === "grupos6") {
+    s.grupos = { A: m.slice(0, 3), B: m.slice(3, 6) };
+    const ra = rodadas(s.grupos.A), rb = rodadas(s.grupos.B);
+    ra.forEach((rod, i) => {
+      rod.forEach(([a, b]) => s.jogos.push(novoJogo(a, b, "grupo", i + 1, "A")));
+      (rb[i] || []).forEach(([a, b]) => s.jogos.push(novoJogo(a, b, "grupo", i + 1, "B")));
+    });
+    return;
+  }
+  const rods = rodadas(m);
+  rods.forEach((rod, i) => rod.forEach(([a, b]) => s.jogos.push(novoJogo(a, b, "liga", i + 1))));
+  if (s.returno) rods.forEach((rod, i) => rod.forEach(([a, b]) => s.jogos.push(novoJogo(b, a, "liga", rods.length + i + 1))));
+}
+
+// Classificação (pontos corridos: vitória 3, empate 1, derrota 0)
+function classificacao(s, ids, filtro) {
+  const t = {};
+  ids.forEach(id => t[id] = { id, p: 0, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 });
+  s.jogos.filter(j => j.status === "fim" && filtro(j)).forEach(j => {
+    const A = t[j.a], B = t[j.b]; if (!A || !B) return;
+    A.j++; B.j++; A.gp += j.ga; A.gc += j.gb; B.gp += j.gb; B.gc += j.ga;
+    if (j.ga > j.gb) { A.v++; A.p += 3; B.d++; }
+    else if (j.gb > j.ga) { B.v++; B.p += 3; A.d++; }
+    else { A.e++; B.e++; A.p++; B.p++; }
+  });
+  return Object.values(t).map(x => ({ ...x, sg: x.gp - x.gc }))
+    .sort((x, y) => y.p - x.p || y.v - x.v || y.sg - x.sg || y.gp - x.gp || perfil(x.id).nome.localeCompare(perfil(y.id).nome));
+}
+
+// Juiz: entre quem não está jogando, quem apitou menos e há mais tempo
+function escolherJuiz(s, j) {
+  const cand = s.membros.filter(id => id !== j.a && id !== j.b);
+  if (j.grupo && s.grupos) {
+    const doGrupo = cand.find(id => s.grupos[j.grupo].includes(id));
+    if (doGrupo) return doGrupo;
+  }
+  cand.sort((x, y) => (s.apitos[x] || 0) - (s.apitos[y] || 0) || (s.ultimoApito[x] || 0) - (s.ultimoApito[y] || 0));
+  return cand[0];
+}
+
+function comecarCopa() {
+  alterarSala(salaId, (s, msgs) => {
+    if (s.status !== "espera") return;
+    const m = MODOS[s.modo], n = s.membros.length;
+    if (n < 3) return "A sala precisa de no mínimo 3 jogadores.";
+    if (n < m.min || n > m.max) return `O modo "${m.nome}" precisa de ${m.min === m.max ? m.min : m.min + " a " + m.max} jogadores. Agora tem ${n}.`;
+    gerarJogos(s);
+    s.status = "jogando";
+    msgs.push(`📣 A copa começou! Modo: ${m.nome}${s.returno ? " (turno e returno)" : ""} · ${s.jogos.length} jogos`);
+    if (s.grupos) {
+      msgs.push(`🅰️ Grupo A: ${s.grupos.A.map(id => perfil(id).nome).join(", ")}`);
+      msgs.push(`🅱️ Grupo B: ${s.grupos.B.map(id => perfil(id).nome).join(", ")}`);
+    }
+  }).then(ok => { if (ok) { subAba = "chat"; atualizarTela(); } });
+}
+
+function iniciarJogo(jogoId) {
+  alterarSala(salaId, (s, msgs) => {
+    if (jogoAoVivo(s)) return "Já tem um jogo acontecendo. Encerre ele primeiro.";
+    const j = jogoId ? s.jogos.find(x => x.id === jogoId && x.status === "pendente") : s.jogos.find(x => x.status === "pendente");
+    if (!j) return;
+    j.juiz = escolherJuiz(s, j);
+    j.status = "aovivo";
+    s.apitos[j.juiz] = (s.apitos[j.juiz] || 0) + 1;
+    s.ultimoApito[j.juiz] = Date.now();
+    msgs.push(`🟨 ${perfil(j.juiz).nome} é o juiz desta partida`);
+    msgs.push(`▶️ Começou: ${perfil(j.a).nome} x ${perfil(j.b).nome} (${nomeFase(j)})`);
+  });
+}
+
+function marcarGol(lado, delta) {
+  alterarSala(salaId, s => {
+    const j = jogoAoVivo(s); if (!j) return;
+    if (euNaSala(s) !== j.juiz) return "Só o juiz pode marcar o placar.";
+    if (lado === "a") j.ga = Math.max(0, j.ga + delta); else j.gb = Math.max(0, j.gb + delta);
+    j.pen = null;
+  });
+}
+
+function encerrarJogo(penVencedor) {
+  const atual = salaAtual(); if (!atual) return;
+  const ao = jogoAoVivo(atual);
+  if (ao && eliminatorio(ao) && ao.ga === ao.gb && !penVencedor) { mostrarPen = true; desenharPlacar(); return; }
+  alterarSala(salaId, (s, msgs, efeitos) => {
+    const j = jogoAoVivo(s); if (!j) return;
+    if (euNaSala(s) !== j.juiz) return "Só o juiz pode encerrar a partida.";
+    if (eliminatorio(j) && j.ga === j.gb && !penVencedor) return "Empate! Escolha quem venceu nos pênaltis.";
+    if (penVencedor && j.ga === j.gb) j.pen = penVencedor;
+    j.status = "fim";
+    const A = perfil(j.a).nome, B = perfil(j.b).nome;
+    let txt = `⏱️ Fim: ${A} ${j.ga} x ${j.gb} ${B}`;
+    if (j.pen) txt += ` · ${perfil(j.pen).nome} venceu nos pênaltis`;
+    else if (j.ga === j.gb) txt += " · empate";
+    else txt += ` · vitória de ${perfil(vencedor(j)).nome}`;
+    msgs.push(txt);
+    checarFase(s, msgs, efeitos);
+  }).then(() => { mostrarPen = false; atualizarTela(); });
+}
+
+function checarFase(s, msgs, efeitos) {
+  if (s.jogos.some(j => j.status !== "fim")) return;
+  const temFinal = s.jogos.some(j => eliminatorio(j));
+  if (s.modo === "finais4" && !temFinal) {
+    const c = classificacao(s, s.membros, j => j.fase === "liga");
+    s.jogos.push(novoJogo(c[2].id, c[3].id, "terceiro", 1), novoJogo(c[0].id, c[1].id, "final", 1));
+    msgs.push(`🔥 Fim do rodízio! Final: ${perfil(c[0].id).nome} x ${perfil(c[1].id).nome} · 3º lugar: ${perfil(c[2].id).nome} x ${perfil(c[3].id).nome}`);
+    return;
+  }
+  if (s.modo === "grupos6" && !temFinal) {
+    const a = classificacao(s, s.grupos.A, j => j.grupo === "A"), b = classificacao(s, s.grupos.B, j => j.grupo === "B");
+    s.jogos.push(novoJogo(a[1].id, b[1].id, "terceiro", 1), novoJogo(a[0].id, b[0].id, "final", 1));
+    msgs.push(`🔥 Fim dos grupos! Final: ${perfil(a[0].id).nome} x ${perfil(b[0].id).nome} · 3º lugar: ${perfil(a[1].id).nome} x ${perfil(b[1].id).nome}`);
+    msgs.push(`❌ Eliminados: ${perfil(a[2].id).nome} e ${perfil(b[2].id).nome}`);
+    return;
+  }
+  encerrarCopa(s, msgs, efeitos);
+}
+
+function encerrarCopa(s, msgs, efeitos) {
+  let pod;
+  if (s.modo === "finais4" || s.modo === "grupos6") {
+    const f = s.jogos.find(j => j.fase === "final"), t = s.jogos.find(j => j.fase === "terceiro");
+    pod = [vencedor(f), perdedor(f), vencedor(t), perdedor(t)];
+  } else {
+    pod = classificacao(s, s.membros, j => j.fase === "liga").map(x => x.id);
+  }
+  s.podio = pod; s.status = "fim";
+  ["ouro", "prata", "bronze"].forEach((tipo, i) => { if (pod[i]) efeitos.push({ trofeu: pod[i], tipo }); });
+  msgs.push(`🏆 ${perfil(pod[0]).nome} ganhou o troféu da ${s.nome}!`);
+  msgs.push(`🥈 ${perfil(pod[1]).nome} · 🥉 ${perfil(pod[2]).nome}`);
+  if (zonas(s)) {
+    msgs.push(`⬆️ Sobem: ${pod.slice(0, 4).map(id => perfil(id).nome).join(", ")}`);
+    msgs.push(`⬇️ Caem: ${pod.slice(-4).map(id => perfil(id).nome).join(", ")}`);
+  } else if (pod[3]) {
+    msgs.push(`✅ ${perfil(pod[3]).nome} ficou em 4º e se manteve na liga`);
+  }
+}
+function zonas(s) { return s.modo === "classico" && s.membros.length >= 12; }
+
+// ================= SALA: TELA =================
+let mostrarPen = false;
+function abrirSala(id) {
+  salaId = id;
+  const s = salaAtual();
+  if (s && !online && !s.membros.includes(s.verComo)) s.verComo = s.membros[0];
+  if (s && subAba === "chat" && s.status === "espera") subAba = "jogadores";
+  mostrarPen = false;
+  ouvirMensagens(id);
+  mostrarTela("sala");
+  $("subConteudo").innerHTML = "";
+  desenharSala();
+}
+function desenharSala() {
+  const s = salaAtual();
+  if (!s) {
+    $("salaTitulo").textContent = "Carregando…";
+    $("placar").innerHTML = ""; $("subConteudo").innerHTML = "";
+    return;
+  }
+  $("salaTitulo").textContent = s.nome;
+  $("salaCodigo").textContent = s.codigo;
+  $("salaModoTxt").textContent = MODOS[s.modo].nome + (s.returno ? " · turno e returno" : "");
+  // "Ver como" só existe no modo local (teste)
+  $("boxVerComo").style.display = online ? "none" : "flex";
+  $("boxVoce").style.display = online ? "flex" : "none";
+  if (online) {
+    const eu = euNaSala(s);
+    $("boxVoce").textContent = eu ? `👤 Você está como ${perfil(eu).nome}` : "👁️ Você está só assistindo";
+  } else {
+    $("verComo").innerHTML = s.membros.map(id => `<option value="${esc(id)}" ${id === s.verComo ? "selected" : ""}>${esc(perfil(id).nome)}</option>`).join("");
+  }
+  document.querySelectorAll("#abasSala button").forEach(b => b.classList.toggle("sel", b.dataset.sub === subAba));
+  if (!jogoAoVivo(s)) mostrarPen = false;
+  desenharPlacar();
+  if (subAba === "chat" && $("chatLista")) atualizarChat(); // não apaga o que está sendo digitado
+  else desenharSub();
+}
+
+function desenharPlacar() {
+  const s = salaAtual(), el = $("placar");
+  if (!s) return;
+  el.classList.toggle("fixo", !!jogoAoVivo(s));
+  const dono = souDonoSala(s);
+  if (s.status === "espera") {
+    const m = MODOS[s.modo], falta = Math.max(3, m.min) - s.membros.length;
+    el.innerHTML = `<div class="fase">Aguardando jogadores</div>
+      <div style="font-size:28px;font-weight:800">${s.membros.length} / ${m.max === m.min ? m.max : "mín. " + Math.max(3, m.min)}</div>
+      <p class="aviso-juiz">${falta > 0 ? `Faltam ${falta} para começar. Convide pelo código <b>${esc(s.codigo)}</b>.` : "Já dá para começar!"}</p>
+      ${dono ? `<button class="btn-principal" id="btnComecarCopa">▶ Começar a copa</button>` : `<p class="aviso-juiz">O dono da sala começa a copa.</p>`}`;
+    const b = $("btnComecarCopa"); if (b) b.onclick = comecarCopa;
+    return;
+  }
+  if (s.status === "fim") {
+    const p = s.podio || [];
+    el.innerHTML = `<div class="podio">
+      <div class="campeao">🏆</div>
+      ${avatarHTML(perfil(p[0]), "grande")}
+      <div style="font-size:20px;font-weight:800">${esc(perfil(p[0]).nome)} ganhou o troféu!</div>
+      <div class="fase">${esc(s.nome)}</div>
+      <div>🥈 ${esc(perfil(p[1]).nome)}</div>
+      <div>🥉 ${esc(perfil(p[2]).nome)}</div>
+      ${p[3] && !zonas(s) ? `<div style="font-size:13px;color:#a8d5b5">4º ${esc(perfil(p[3]).nome)}, se manteve na liga</div>` : ""}
+    </div>`;
+    return;
+  }
+  const j = jogoAoVivo(s);
+  if (!j) {
+    const prox = s.jogos.find(x => x.status === "pendente");
+    el.innerHTML = `<div class="fase">Intervalo entre jogos</div>
+      ${prox ? `<div style="font-weight:700">Próximo: ${esc(perfil(prox.a).nome)} x ${esc(perfil(prox.b).nome)}</div><div class="fase" style="margin-top:4px">${esc(nomeFase(prox))}</div>` : ""}
+      ${dono ? `<button class="btn-principal" id="btnProximo">▶ Começar próximo jogo</button>` : `<p class="aviso-juiz">Esperando o dono da sala começar o próximo jogo.</p>`}
+      ${s.ordem === "manual" && dono ? `<p class="aviso-juiz">Ou escolha outro jogo na aba ⚽ Jogos.</p>` : ""}`;
+    const b = $("btnProximo"); if (b) b.onclick = () => iniciarJogo();
+    return;
+  }
+  const souJuiz = euNaSala(s) === j.juiz;
+  const lado = (id, l) => `<div class="lado">${avatarHTML(perfil(id))}<span>${esc(perfil(id).nome)}</span>
+      ${souJuiz ? `<div class="ctrl"><button data-gol="${l}" data-d="-1" aria-label="Tirar gol">−</button><button data-gol="${l}" data-d="1" aria-label="Marcar gol">+</button></div>` : ""}</div>`;
+  el.innerHTML = `<div class="fase">🔴 AO VIVO · ${esc(nomeFase(j))}</div>
+    <div class="lados">${lado(j.a, "a")}<div class="gols">${j.ga} x ${j.gb}</div>${lado(j.b, "b")}</div>
+    <div class="juiz">🟨 Juiz: ${esc(perfil(j.juiz).nome)}${souJuiz ? " (você)" : ""}</div>
+    ${souJuiz ? (mostrarPen
+        ? `<p class="aviso-juiz">Empate na ${j.fase === "final" ? "final" : "disputa"}! Quem venceu nos pênaltis?</p>
+           <div class="linha-botoes" style="margin-top:8px"><button class="btn-sec" data-pen="${esc(j.a)}">${esc(perfil(j.a).nome)}</button><button class="btn-sec" data-pen="${esc(j.b)}">${esc(perfil(j.b).nome)}</button></div>`
+        : `<button class="btn-principal" id="btnEncerrar">⏱️ Encerrar partida</button>`)
+      : `<p class="aviso-juiz">Só o juiz marca o placar.${online ? "" : ` Troque o "Ver como" para ${esc(perfil(j.juiz).nome)} para testar.`}</p>`}`;
+  el.querySelectorAll("[data-gol]").forEach(b => b.onclick = () => marcarGol(b.dataset.gol, +b.dataset.d));
+  el.querySelectorAll("[data-pen]").forEach(b => b.onclick = () => encerrarJogo(b.dataset.pen));
+  const enc = $("btnEncerrar"); if (enc) enc.onclick = () => encerrarJogo();
+}
+
+function htmlMensagens(s) {
+  const eu = euNaSala(s);
+  return mensagensDe(s).map(m => {
+    if (m.tipo === "sistema") return `<div class="sistema">${esc(m.texto)}</div>`;
+    const p = perfil(m.autor), minha = m.autor === eu;
+    return `<div class="msg ${minha ? "eu" : ""}">${avatarHTML(p, "mini")}<div class="balao"><div class="autor" style="color:${esc(p.cor)}">${esc(p.nome)}<span class="hora">${hora(m.t)}</span></div>${esc(m.texto)}</div></div>`;
+  }).join("") || '<p class="vazio">Nenhuma mensagem ainda.</p>';
+}
+function atualizarChat() {
+  const s = salaAtual(), lista = $("chatLista");
+  if (!s || !lista) return;
+  const noFim = lista.scrollTop + lista.clientHeight >= lista.scrollHeight - 40;
+  lista.innerHTML = htmlMensagens(s);
+  if (noFim) lista.scrollTop = lista.scrollHeight;
+  const campo = $("campoMsg"), eu = euNaSala(s);
+  if (campo) campo.placeholder = eu ? `Mensagem como ${perfil(eu).nome}` : "Entre na sala para mandar mensagem";
+}
+async function enviarMensagem(texto) {
+  const s = salaAtual(); if (!s) return;
+  const eu = euNaSala(s);
+  if (!eu) { mensagem("Você precisa estar na sala para mandar mensagem."); return; }
+  const msg = { tipo: "jogador", autor: eu, texto, t: Date.now() };
+  if (online) { try { await db.ref("mensagens/" + s.id).push(msg); } catch (e) { erro(e); } }
+  else { s.mensagens.push(msg); salvar(); atualizarChat(); }
+}
+
+function desenharSub() {
+  const s = salaAtual(), el = $("subConteudo");
+  if (!s) return;
+  if (subAba === "chat") {
+    el.innerHTML = `<div class="chat" id="chatLista"></div>
+      <form class="enviar" id="formMsg"><input type="text" id="campoMsg" maxlength="300" autocomplete="off"><button class="btn-principal" style="width:auto;margin:0" aria-label="Enviar">➤</button></form>`;
+    atualizarChat();
+    const lista = $("chatLista"); lista.scrollTop = lista.scrollHeight;
+    $("formMsg").onsubmit = e => {
+      e.preventDefault();
+      const c = $("campoMsg"), t = c.value.trim(); if (!t) return;
+      c.value = ""; c.focus();
+      enviarMensagem(t);
+    };
+    return;
+  }
+  if (subAba === "tabela") {
+    if (s.status === "espera") { el.innerHTML = '<p class="vazio">A tabela aparece quando a copa começar.</p>'; return; }
+    let html = "";
+    if (s.grupos) {
+      html += "<h3>Grupo A</h3>" + tabelaHTML(classificacao(s, s.grupos.A, j => j.grupo === "A"), false);
+      html += "<h3>Grupo B</h3>" + tabelaHTML(classificacao(s, s.grupos.B, j => j.grupo === "B"), false);
+      html += '<p class="legenda">Os 1º vão para a final, os 2º disputam o 3º lugar e os 3º são eliminados.</p>';
+    } else {
+      html += tabelaHTML(classificacao(s, s.membros, j => j.fase === "liga"), zonas(s));
+      if (zonas(s)) html += '<p class="legenda">🟩 4 primeiros sobem · 🟥 4 últimos caem</p>';
+      if (s.modo === "finais4") html += '<p class="legenda">1º x 2º fazem a final, 3º x 4º disputam o 3º lugar.</p>';
+    }
+    const mata = s.jogos.filter(eliminatorio);
+    if (mata.length) html += "<h3>Finais</h3>" + mata.map(j => jogoHTML(s, j)).join("");
+    html += '<p class="legenda">P pontos · J jogos · V vitórias · E empates · D derrotas · GP gols pró · GC gols contra · SG saldo</p>';
+    el.innerHTML = html;
+    return;
+  }
+  if (subAba === "jogos") {
+    if (s.status === "espera") { el.innerHTML = '<p class="vazio">Os jogos aparecem quando a copa começar.</p>'; return; }
+    el.innerHTML = s.jogos.map(j => jogoHTML(s, j)).join("");
+    el.querySelectorAll("[data-jogar]").forEach(b => b.onclick = () => iniciarJogo(b.dataset.jogar));
+    return;
+  }
+  // Jogadores
+  const m = MODOS[s.modo], dono = souDonoSala(s);
+  const fora = online ? [] : dados.perfis.filter(p => !s.membros.includes(p.id));
+  el.innerHTML = `<h3>Na sala (${s.membros.length}/${m.max})</h3>
+    <div class="lista" style="margin-top:0">${s.membros.map(id => {
+      const p = perfil(id);
+      return `<div class="cartao">${avatarHTML(p)}<div class="info"><div class="nome">${esc(p.nome)} ${id === s.criador ? '<span class="selo">dono</span>' : ""}</div>
+        <div class="desc">🟨 apitou ${s.apitos[id] || 0} ${s.apitos[id] === 1 ? "vez" : "vezes"}</div></div>
+        ${s.status === "espera" && id !== s.criador && dono ? `<button class="btn-sec peq" data-tirar="${esc(id)}">Remover</button>` : ""}</div>`;
+    }).join("")}</div>
+    ${s.status === "espera" ? `
+      <h3>Convidar</h3>
+      <div class="caixa-info"><p>Mande o código <b style="color:#f5c400;font-size:20px;letter-spacing:1px">${esc(s.codigo)}</b> pelo WhatsApp. Quem tiver o app toca em "Entrar com código da sala".</p></div>
+      ${!online ? `
+        <h3>Simular jogadores entrando (teste)</h3>
+        <button class="btn-sec largo" id="btnTeste">＋ Criar jogador de teste e colocar na sala</button>
+        ${fora.length ? `<div class="lista">${fora.map(p => `<div class="cartao">${avatarHTML(p)}<div class="info"><div class="nome">${esc(p.nome)}</div></div><button class="btn-sec peq" data-por="${esc(p.id)}">Entrar</button></div>`).join("")}</div>` : ""}
+      ` : ""}
+    ` : ""}
+    ${dono ? `<button class="btn-perigo largo" id="btnApagarSala" style="margin-top:24px">🗑️ Apagar sala</button>` : ""}`;
+  el.querySelectorAll("[data-por]").forEach(b => b.onclick = () => colocarNaSala(b.dataset.por));
+  el.querySelectorAll("[data-tirar]").forEach(b => b.onclick = () => alterarSala(s.id, (sala, msgs) => {
+    if (sala.status !== "espera") return "A copa já começou.";
+    sala.membros = sala.membros.filter(x => x !== b.dataset.tirar);
+    msgs.push(`🚪 ${perfil(b.dataset.tirar).nome} saiu da sala`);
+  }));
+  const bt = $("btnTeste"); if (bt) bt.onclick = () => {
+    const n = dados.perfis.filter(p => p.dono === "simulado").length + 1;
+    const p = { id: "p-" + Date.now(), nome: "Teste " + n, descricao: "Jogador simulado para teste", imagem: null,
+                cor: CORES[n % CORES.length], dono: "simulado", codigo: novoCodigo(), trofeus: { ouro: 0, prata: 0, bronze: 0 }, criadoEm: Date.now() };
+    dados.perfis.push(p);
+    colocarNaSala(p.id);
+  };
+  const ba = $("btnApagarSala"); if (ba) ba.onclick = () => confirmar(`Apagar a sala "${s.nome}"?`, () => apagarSala(s));
+}
+// Só no modo local (teste)
+function colocarNaSala(id) {
+  alterarSala(salaId, (s, msgs) => {
+    if (s.membros.length >= MODOS[s.modo].max) return "A sala está cheia.";
+    if (!s.membros.includes(id)) { s.membros.push(id); msgs.push(`👋 ${perfil(id).nome} entrou na sala`); }
+  });
+}
+async function apagarSala(s) {
+  try {
+    if (online) {
+      await db.ref().update({
+        ["salas/" + s.id]: null, ["mensagens/" + s.id]: null,
+        ["codigoSala/" + s.codigo]: null, ["usuarios/" + meuId() + "/salas/" + s.id]: null
+      });
+    } else {
+      dados.salas = dados.salas.filter(x => x.id !== s.id); salvar();
+    }
+    mudarAba("salas");
+  } catch (e) { erro(e); }
+}
+
+function tabelaHTML(c, comZonas) {
+  const n = c.length;
+  return `<div class="scroll"><table><thead><tr><th>#</th><th style="text-align:left">Jogador</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr></thead><tbody>
+    ${c.map((x, i) => `<tr class="${comZonas && i < 4 ? "sobe" : comZonas && i >= n - 4 ? "cai" : ""}">
+      <td>${i + 1}</td><td class="nome-t"><span>${avatarHTML(perfil(x.id), "mini")}${esc(perfil(x.id).nome)}</span></td>
+      <td><b>${x.p}</b></td><td>${x.j}</td><td>${x.v}</td><td>${x.e}</td><td>${x.d}</td><td>${x.gp}</td><td>${x.gc}</td><td>${x.sg}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+function jogoHTML(s, j) {
+  const st = j.status === "fim" ? `${j.ga} x ${j.gb}${j.pen ? " (pên.)" : ""}` : j.status === "aovivo" ? `🔴 ${j.ga} x ${j.gb}` : "x";
+  const podeJogar = j.status === "pendente" && s.status === "jogando" && s.ordem === "manual" && souDonoSala(s) && !jogoAoVivo(s);
+  return `<div class="jogo ${j.status === "aovivo" ? "aovivo" : ""}">
+    <div class="meio"><div><b>${esc(perfil(j.a).nome)}</b> ${st} <b>${esc(perfil(j.b).nome)}</b></div>
+      <div class="sub">${esc(nomeFase(j))}${j.juiz ? " · 🟨 " + esc(perfil(j.juiz).nome) : ""}${j.status === "fim" ? " · ✔" : ""}</div></div>
+    ${podeJogar ? `<button class="btn-sec peq" data-jogar="${esc(j.id)}">▶ Jogar</button>` : ""}
+  </div>`;
+}
+
+// ================= CONFIG E PROPRIETÁRIO =================
+function desenharConfig() {
+  $("versao").textContent = VERSAO + " (build " + BUILD + ")";
+  let atualizado = false; try { atualizado = !!localStorage.getItem("d_upd_html"); } catch (e) {}
+  $("btnUpdReset").style.display = atualizado ? "block" : "none";
+  $("statusConexao").textContent = online ? "🟢 Online (Firebase D-Tabela)"
+    : conexao === "conectando" ? "⏳ Conectando ao servidor…" : "⚪ Modo local: sem internet ou servidor fora do ar.";
+  $("idCelular").textContent = online ? "ID deste celular: " + meuId().slice(0, 8) : "";
+  $("statusAdmin").textContent = souAdmin() ? "👑 Este celular está no modo proprietário." : "Modo proprietário desligado.";
+  $("btnApagarTudo").style.display = online ? "none" : "block";
+}
+
+let senhaPrimeira = false;
+async function pedirSenha() {
+  if (souAdmin()) { abrirPainelAdmin(); return; }
+  try {
+    senhaPrimeira = online ? !(await db.ref("config/temSenha").once("value")).exists() : !dados.senhaAdmin;
+  } catch (e) { senhaPrimeira = false; }
+  $("tituloSenha").textContent = senhaPrimeira ? "👑 Criar senha do proprietário" : "👑 Modo Proprietário";
+  $("textoSenha").textContent = senhaPrimeira ? "Crie a sua senha de proprietário. Só você deve saber ela." : "Digite a senha do proprietário.";
+  $("btnOkSenha").textContent = senhaPrimeira ? "Criar" : "Entrar";
+  $("campoSenha").value = "";
+  mostrarTela("telaSenha");
+}
+async function confirmarSenha() {
+  const s = $("campoSenha").value;
+  if (s.length < 4) { mensagem("A senha precisa ter pelo menos 4 caracteres."); return; }
+  const h = await embaralhar(s);
+  try {
+    if (online) {
+      if (senhaPrimeira) {
+        await db.ref().update({ "config/adminHash": h, "config/temSenha": true, ["config/admins/" + meuId()]: true });
+      } else {
+        let real = null;
+        try { real = (await db.ref("config/adminHash").once("value")).val(); } catch (e) {}
+        if (real && real !== h) { mensagem("Senha errada."); return; }
+        await db.ref().update({ ["provasAdmin/" + meuId()]: h, ["config/admins/" + meuId()]: true });
+      }
+      admins[meuId()] = true;
+      // o proprietário vê todos os códigos
+      try { Object.assign(codigos, (await db.ref("codigos").once("value")).val() || {}); } catch (e) {}
+    } else {
+      if (!dados.senhaAdmin) dados.senhaAdmin = h;
+      else if (h !== dados.senhaAdmin) { mensagem("Senha errada."); return; }
+      dados.souAdmin = true; salvar();
+    }
+    abrirPainelAdmin();
+  } catch (e) { mensagem("Não deu para entrar. Senha errada ou sem permissão."); }
+}
+async function sairAdmin() {
+  try {
+    if (online) { await db.ref("config/admins/" + meuId()).remove(); delete admins[meuId()]; }
+    else { dados.souAdmin = false; salvar(); }
+  } catch (e) { erro(e); }
+  mudarAba("config");
+}
+function abrirPainelAdmin() { mostrarTela("painelAdmin"); desenharPainelAdmin(); }
+function desenharPainelAdmin() {
+  const lista = $("listaAdmin"); lista.innerHTML = "";
+  if (!bd().perfis.length) lista.innerHTML = '<p class="vazio">Nenhum perfil criado ainda.</p>';
+  bd().perfis.forEach(p => lista.appendChild(criarCartao(p, true)));
+}
+
+function apagarTudo() {
+  confirmar("Apagar TODOS os perfis e salas guardados neste celular (modo local)?", () => {
+    dados.perfis = []; dados.salas = []; dados.eventos = [];
+    salvar(); mensagem("Tudo apagado."); mudarAba("perfis");
+  });
+}
+
+// ================= ATUALIZAR PELO GITHUB =================
+function updVer(t) { const m = /const BUILD = (\d+)/.exec(t || ""); return m ? +m[1] : 0; }
+function updOk(t) { return typeof t === "string" && t.length > 20000 && t.includes("</html>") && t.includes("bruno-elias-dados") && updVer(t) > 0; }
+function updTexto(m) { $("updTexto").textContent = m; }
+async function procurarAtualizacao(silencioso) {
+  if (!silencioso) updTexto("Procurando atualização…");
+  try {
+    const r = await fetch(UPD_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("http " + r.status);
+    const t = await r.text();
+    if (!updOk(t)) throw new Error("arquivo inválido");
+    const v = updVer(t);
+    if (v <= BUILD) { if (!silencioso) updTexto(`Você já está na versão mais nova (build ${BUILD}).`); return; }
+    const aplicar = () => {
+      try { localStorage.setItem("d_upd_html", t); localStorage.setItem("d_upd_ver", String(v)); localStorage.removeItem("d_upd_boot"); }
+      catch (e) { mensagem("Não deu para guardar a atualização."); return; }
+      updTexto("Atualizando…");
+      setTimeout(() => location.reload(), 300);
+    };
+    if (silencioso) confirmar(`🔄 Tem uma versão nova do app (build ${v}). Atualizar agora?`, aplicar);
+    else aplicar();
+  } catch (e) {
+    if (!silencioso) updTexto("Não consegui acessar o GitHub. Confira a internet e tente de novo.");
+  }
+}
+function voltarOriginal() {
+  ["d_upd_html", "d_upd_ver", "d_upd_boot"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  location.reload();
+}
+
+// ================= BOTÕES =================
+$("btnComecar").onclick = () => dados.avisoVisto ? entrarNoApp() : mostrarTela("aviso");
+$("btnEntendi").onclick = entrarNoApp;
+document.querySelectorAll("#abas button").forEach(b => b.onclick = () => mudarAba(b.dataset.aba));
+$("btnNovo").onclick = () => abrirFormulario();
+$("btnRecuperar").onclick = () => { $("campoCodigo").value = ""; mostrarTela("recuperar"); };
+$("btnCancelarRec").onclick = () => mudarAba("perfis");
+$("btnConfirmarRec").onclick = recuperarPerfil;
+$("campoNome").oninput = atualizarPreview;
+$("campoImagem").onchange = carregarImagem;
+$("btnTirarImg").onclick = () => { imagemAtual = null; $("campoImagem").value = ""; atualizarPreview(); };
+$("btnCancelar").onclick = () => editando ? abrirPerfil(editando) : mudarAba("perfis");
+$("btnSalvar").onclick = salvarPerfil;
+$("btnGuardei").onclick = () => mudarAba("perfis");
+$("btnVoltarPerfil").onclick = voltar;
+$("btnNovaSala").onclick = abrirFormSala;
+$("btnCancelarSala").onclick = () => mudarAba("salas");
+$("btnCriarSala").onclick = criarSala;
+$("btnEntrarSala").onclick = abrirEntrar;
+$("btnCancelarEntrar").onclick = () => mudarAba("salas");
+$("btnConfirmarEntrar").onclick = confirmarEntrar;
+$("btnSairSala").onclick = () => mudarAba("salas");
+$("verComo").onchange = e => { const s = salaAtual(); s.verComo = e.target.value; mostrarPen = false; salvar(); $("subConteudo").innerHTML = ""; desenharSala(); };
+document.querySelectorAll("#abasSala button").forEach(b => b.onclick = () => { subAba = b.dataset.sub; $("subConteudo").innerHTML = ""; desenharSala(); });
+$("btnAdmin").onclick = pedirSenha;
+$("btnOkSenha").onclick = confirmarSenha;
+$("btnCancelarSenha").onclick = () => mudarAba("config");
+$("btnVoltarAdmin").onclick = () => mudarAba("config");
+$("btnSairAdmin").onclick = sairAdmin;
+$("btnApagarTudo").onclick = apagarTudo;
+$("btnUpd").onclick = () => procurarAtualizacao(false);
+$("btnUpdReset").onclick = voltarOriginal;
+
+// ================= INÍCIO =================
+carregar();
+conectar();
+try { localStorage.setItem("d_upd_boot", "0"); } catch (e) {} // abriu sem travar
+setTimeout(() => procurarAtualizacao(true), 4000);
+}
+</script>
+</body>
+</html>
