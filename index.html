@@ -7,7 +7,7 @@
 <script>
 // Atualização pelo GitHub: se tiver uma versão mais nova guardada, abre ela.
 // IMPORTANTE: BASE aqui tem que ser igual ao BUILD lá embaixo.
-(function(){var BASE=10;try{
+(function(){var BASE=12;try{
   if(window.__upd)return;
   var u=localStorage.getItem('d_upd_html'),v=+localStorage.getItem('d_upd_ver');
   var tirar=function(){['d_upd_html','d_upd_ver','d_upd_boot'].forEach(function(k){localStorage.removeItem(k);});};
@@ -127,6 +127,7 @@
   <h2 id="verNome"></h2>
   <p id="verDesc" style="color:#b8c2cc;white-space:pre-wrap"></p>
   <p id="verTrofeus" style="margin-top:14px;font-size:20px"></p>
+  <div id="verEstante" style="text-align:left;margin-top:16px"></div>
   <div id="verCodigoBox" style="display:none">
     <p style="margin-top:16px">Código secreto:</p>
     <div id="verCodigo" class="codigo"></div>
@@ -263,6 +264,21 @@
   .rank .nm { flex: 1; font-size: 17px; }
   .rank .md { color: #b8c2cc; font-size: 15px; white-space: nowrap; }
   .copa { padding: 12px 0; border-top: 1px solid #2a3642; }
+  .cat-conq { margin: 16px 0 0; font-size: 15px; color: #f5c400; }
+  .grade-conq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .conq { display: flex; gap: 8px; align-items: flex-start; background: #141d26; border: 1px solid #2a3642; border-radius: 12px; padding: 10px; opacity: .75; }
+  .conq.tem { opacity: 1; border-color: #6b5600; background: #211d0c; }
+  .ic-conq { font-size: 22px; line-height: 1.1; width: 30px; flex-shrink: 0; text-align: center; }
+  .nm-conq { font-weight: 800; font-size: 14px; }
+  .ds-conq { font-size: 12px; color: #b8c2cc; margin-top: 2px; }
+  .tag-conq { display: inline-block; font-size: 11px; margin-top: 5px; padding: 2px 8px; border-radius: 10px; background: #2a3642; color: #d6dde4; }
+  .conq.tem .tag-conq { background: #f5c400; color: #111; font-weight: 700; }
+  .estante { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; text-align: center; }
+  .est { background: #1b2631; border-radius: 12px; padding: 10px 4px; }
+  .est.off { opacity: .5; }
+  .est .e1 { font-size: 26px; }
+  .est .e2 { font-size: 12px; font-weight: 700; margin-top: 2px; }
+  .est .e3 { font-size: 11px; color: #8a96a3; }
   .copa .sub { color: #8a96a3; font-size: 14px; }
 </style>
 <div id="trofeus" class="tela">
@@ -400,8 +416,8 @@
 <script>
 if (!window.__pend) {
 // ================= CONFIGURAÇÃO =================
-const BUILD = 10; // número da versão: aumente a cada atualização (e o BASE lá em cima também)
-const VERSAO = "3.7 - D-Tabela online";
+const BUILD = 12; // número da versão: aumente a cada atualização (e o BASE lá em cima também)
+const VERSAO = "3.9 - D-Tabela online";
 const UPD_URL = "https://raw.githubusercontent.com/dinossaurstudio-lang/D-Tabela/main/index.html";
 const CHAVE = "bruno-elias-dados";
 const CORES = ["#f5c400", "#e74c3c", "#3498db", "#2ecc71", "#9b59b6", "#e67e22", "#1abc9c", "#ffffff", "#ff69b4", "#555555"];
@@ -577,7 +593,7 @@ function ouvirMensagens(sid) {
 // Deixa a sala com todos os campos (o Firebase apaga campos vazios)
 function normalizar(s) {
   s.membros = s.membros ? Object.values(s.membros) : [];
-  s.jogos = (s.jogos ? Object.values(s.jogos) : []).map(j => ({ ga: 0, gb: 0, juiz: null, pen: null, grupo: null, ...j }));
+  s.jogos = (s.jogos ? Object.values(s.jogos) : []).map(j => ({ ga: 0, gb: 0, juiz: null, pen: null, grupo: null, seq: "", ...j }));
   s.apitos = s.apitos || {};
   s.ultimoApito = s.ultimoApito || {};
   s.podio = s.podio ? Object.values(s.podio) : null;
@@ -636,6 +652,97 @@ function trofeusEspeciais(perfis, hist) {
     { nome: "Deus do Placar", svg: trofeuSVG("#9b1d8a", "#ff8ae6", "🔱"), motivo: "O topo absoluto: 100 vitórias colocam o jogador acima de todos os outros.", obj: "Ter 100 ou mais troféus de ouro e estar na frente de todos. Segue o líder.", com: lider(100) }
   ];
 }
+// 🎖️ CONQUISTAS PERMANENTES: uma vez ganhas, ficam para sempre
+const CONQUISTAS = [
+  { cat: "🏆 Títulos e carreira", id: "primeiro", ic: "🥇", nome: "Primeiro Título", desc: "Ganhar a primeira copa." },
+  { cat: "🏆 Títulos e carreira", id: "hattrick", ic: "🎩", nome: "Hat-trick", desc: "Ser campeão em 3 copas seguidas.", meta: 3 },
+  { cat: "🏆 Títulos e carreira", id: "deca", ic: "🔟", nome: "Decacampeão", desc: "Ganhar 10 títulos no total.", meta: 10 },
+  { cat: "🏆 Títulos e carreira", id: "estreante", ic: "🌱", nome: "Estreante", desc: "Jogar a primeira copa." },
+  { cat: "🏆 Títulos e carreira", id: "veterano", ic: "🎖️", nome: "Veterano", desc: "Jogar 25 copas.", meta: 25 },
+  { cat: "🏆 Títulos e carreira", id: "escada", ic: "🪜", nome: "Escada", desc: "Ficar em 3º, depois 2º, depois campeão, nessa ordem." },
+  { cat: "🏆 Títulos e carreira", id: "volta", ic: "🔙", nome: "Volta por Cima", desc: "Ser campeão logo depois de ficar em último." },
+  { cat: "⚽ Jogos e placar", id: "invicto", ic: "🛡️", nome: "Invicto", desc: "Ganhar uma copa sem perder nenhum jogo." },
+  { cat: "⚽ Jogos e placar", id: "artilheiro", ic: "⚽", nome: "Artilheiro", desc: "Marcar mais gols que todos numa copa." },
+  { cat: "⚽ Jogos e placar", id: "goleada", ic: "💥", nome: "Goleada", desc: "Ganhar um jogo por 5 gols de diferença ou mais." },
+  { cat: "⚽ Jogos e placar", id: "muralha", ic: "🧱", nome: "Muralha", desc: "Ganhar uma copa sem levar nenhum gol." },
+  { cat: "⚽ Jogos e placar", id: "matador", ic: "🎯", nome: "Matador", desc: "Marcar 50 gols no total.", meta: 50 },
+  { cat: "⚽ Jogos e placar", id: "virada", ic: "🔁", nome: "Virada Histórica", desc: "Ganhar um jogo que estava perdendo por 2 gols." },
+  { cat: "⚽ Jogos e placar", id: "penaltis", ic: "🥅", nome: "Nos Pênaltis", desc: "Ganhar uma final nos pênaltis." },
+  { cat: "⚽ Jogos e placar", id: "empate", ic: "🤝", nome: "Rei do Empate", desc: "Empatar 3 jogos na mesma copa." },
+  { cat: "🟨 Juiz e sala", id: "juiz", ic: "🟨", nome: "Juiz Justo", desc: "Apitar 10 jogos.", meta: 10 },
+  { cat: "🟨 Juiz e sala", id: "apito", ic: "⚖️", nome: "Apito de Ouro", desc: "Apitar 50 jogos.", meta: 50 },
+  { cat: "🟨 Juiz e sala", id: "anfitriao", ic: "🏟️", nome: "Anfitrião", desc: "Ser dono de 10 salas com copa encerrada.", meta: 10 },
+  { cat: "🟨 Juiz e sala", id: "lotacao", ic: "👥", nome: "Lotação Máxima", desc: "Jogar uma copa com 20 jogadores." },
+  { cat: "🦆 As engraçadas", id: "quasela", ic: "🥈", nome: "Quase Lá", desc: "Ficar em 2º três vezes seguidas.", meta: 3 },
+  { cat: "🦆 As engraçadas", id: "lanterna", ic: "🐢", nome: "Lanterna", desc: "Ficar em último 3 vezes. (Sátira, sem ofensa!)", meta: 3 },
+  { cat: "🦆 As engraçadas", id: "zero", ic: "😴", nome: "Zero no Placar", desc: "Passar uma copa inteira sem marcar gol." },
+  { cat: "👑 As raras", id: "perfeita", ic: "💎", nome: "Temporada Perfeita", desc: "Ganhar todos os jogos de uma copa." },
+  { cat: "👑 As raras", id: "rei", ic: "👑", nome: "Já Foi Rei", desc: "Segurar uma das coroas pelo menos uma vez." },
+  { cat: "👑 As raras", id: "reitodas", ic: "🧨", nome: "Rei de Todas", desc: "Segurar Rei dos Ouros, Eterno Vice e Sempre no Pódio ao mesmo tempo." }
+];
+const COROAS = ["Rei dos Ouros", "Eterno Vice", "Sempre no Pódio", "Lenda dos 10 Ouros", "Imortal", "Titã", "Deus do Placar"];
+const lista = v => v ? Object.values(v) : [];
+function calcularConquistas(hist) {
+  const ganhos = {}; CONQUISTAS.forEach(c => ganhos[c.id] = {});
+  const dar = (cid, pid, h, det) => { if (pid && !ganhos[cid][pid]) ganhos[cid][pid] = { t: h.t, sala: h.sala, det: det || "" }; };
+  const n = { cont: {}, apitos: {}, titulos: {}, jogou: {}, gols: {}, criadas: {}, lanternas: {}, quase: {}, pos: {}, ultimoAntes: {} };
+  const soma = (m, k, v) => (m[k] = (m[k] || 0) + (v === undefined ? 1 : v));
+  let seqPid = null, seq = 0;
+  hist.forEach((h, i) => {
+    const podio = lista(h.podio), ordem = h.ordem ? lista(h.ordem) : podio, membros = h.membros ? lista(h.membros) : ordem;
+    const st = h.stats || {}, c = podio[0];
+    if (c) {
+      if (c === seqPid) seq++; else { seqPid = c; seq = 1; }
+      dar("primeiro", c, h);
+      if (seq >= 3) dar("hattrick", c, h);
+      if (soma(n.titulos, c) >= 10) dar("deca", c, h);
+      if (h.invicto) dar("invicto", c, h);
+      const sc = st[c];
+      if (sc && sc.j > 0 && sc.gs === 0) dar("muralha", c, h);
+      if (sc && sc.j > 0 && sc.v === sc.j) dar("perfeita", c, h);
+    }
+    lista(h.artilheiros).forEach(a => dar("artilheiro", a, h, h.golsArt + " gols"));
+    if (h.penFinal) dar("penaltis", h.penFinal, h);
+    lista(h.viradas).forEach(v => dar("virada", v, h));
+    if (h.criador && soma(n.criadas, h.criador) >= 10) dar("anfitriao", h.criador, h);
+    Object.entries(h.apitos || {}).forEach(([pid, q]) => { const t = soma(n.apitos, pid, q); if (t >= 10) dar("juiz", pid, h); if (t >= 50) dar("apito", pid, h); });
+    membros.forEach(pid => {
+      dar("estreante", pid, h);
+      if (soma(n.jogou, pid) >= 25) dar("veterano", pid, h);
+      if (membros.length >= 20) dar("lotacao", pid, h);
+      const pos = ordem.indexOf(pid) + 1;
+      const ps = (n.pos[pid] = n.pos[pid] || []); ps.push(pos);
+      const L = ps.length;
+      if (L >= 3 && ps[L - 3] === 3 && ps[L - 2] === 2 && ps[L - 1] === 1) dar("escada", pid, h);
+      if (pos === 1 && n.ultimoAntes[pid]) dar("volta", pid, h);
+      const ultimo = ordem.length >= 3 && pos === ordem.length;
+      if (ultimo && soma(n.lanternas, pid) >= 3) dar("lanterna", pid, h);
+      n.quase[pid] = pos === 2 ? (n.quase[pid] || 0) + 1 : 0;
+      if (n.quase[pid] >= 3) dar("quasela", pid, h);
+      n.ultimoAntes[pid] = ultimo;
+      const s = st[pid];
+      if (s) {
+        if (soma(n.gols, pid, s.g) >= 50) dar("matador", pid, h);
+        if (s.j > 0 && s.g === 0) dar("zero", pid, h);
+        if (s.e >= 3) dar("empate", pid, h);
+        if ((s.maxDif || 0) >= 5) dar("goleada", pid, h, "por " + s.maxDif + " gols");
+      }
+    });
+    ["ouro", "prata", "bronze"].forEach((k, j) => { const pid = podio[j]; if (pid) { n.cont[pid] = n.cont[pid] || { ouro: 0, prata: 0, bronze: 0 }; n.cont[pid][k]++; } });
+    // coroas depois desta copa (contando só o histórico)
+    const falsos = Object.entries(n.cont).map(([id, t]) => ({ id, nome: id, trofeus: t }));
+    const esp = trofeusEspeciais(falsos, hist.slice(0, i + 1));
+    esp.filter(e => COROAS.includes(e.nome)).forEach(e => e.com.forEach(p => dar("rei", p.id, h, e.nome)));
+    const tem = nome => (esp.find(e => e.nome === nome) || { com: [] }).com.map(p => p.id);
+    tem("Rei dos Ouros").filter(id => tem("Eterno Vice").includes(id) && tem("Sempre no Pódio").includes(id)).forEach(id => dar("reitodas", id, h));
+  });
+  const progresso = (cid, pid) => ({
+    hattrick: seqPid === pid ? seq : 0, deca: n.titulos[pid] || 0, veterano: n.jogou[pid] || 0, matador: n.gols[pid] || 0,
+    juiz: n.apitos[pid] || 0, apito: n.apitos[pid] || 0, anfitriao: n.criadas[pid] || 0, quasela: n.quase[pid] || 0, lanterna: n.lanternas[pid] || 0
+  })[cid] ?? null;
+  return { ganhos, progresso };
+}
+
 // 🦆 Pato de Ouro: quem mais ficou em 2º para o mesmo campeão (2 vezes ou mais)
 function patoDeOuro(hist) {
   const cont = {};
@@ -644,12 +751,45 @@ function patoDeOuro(hist) {
   if (m < 2) return [];
   return Object.entries(cont).filter(([, n]) => n === m).map(([k, n]) => { const [v, c] = k.split("|"); return { vice: v, campeao: c, n }; });
 }
+// 🧪 Só no modo local: inventa copas para ver troféus e conquistas funcionando
+function simularCopas() {
+  if (online) return;
+  while (dados.perfis.length < 6) {
+    const n = dados.perfis.filter(p => p.dono === "simulado").length + 1;
+    dados.perfis.push({ id: "p-" + Date.now() + n, nome: "Teste " + n, descricao: "Jogador simulado", imagem: null, cor: CORES[n % CORES.length], dono: "simulado", codigo: novoCodigo(), trofeus: { ouro: 0, prata: 0, bronze: 0 }, criadoEm: Date.now() });
+  }
+  const ps = dados.perfis, r = n => Math.floor(Math.random() * n);
+  dados.historico = dados.historico || [];
+  for (let i = 0; i < 5; i++) {
+    let ordem = sortear(ps.map(p => p.id));
+    const ant = dados.historico[dados.historico.length - 1];
+    if (ant && Math.random() < 0.45) { const c = ant.podio[0]; ordem = [c, ...ordem.filter(x => x !== c)]; }
+    const stats = {}, apitos = {};
+    ordem.forEach((id, pos) => {
+      const j = ordem.length - 1, v = Math.max(0, j - pos - r(2)), e = r(Math.min(4, j - v + 1));
+      stats[id] = { j, v, e, d: Math.max(0, j - v - e), g: pos === ordem.length - 1 && Math.random() < 0.3 ? 0 : 2 + r(9), gs: r(8), maxDif: r(7) };
+      apitos[id] = r(4);
+    });
+    const c = ordem[0];
+    if (Math.random() < 0.3) { stats[c].gs = 0; }
+    if (Math.random() < 0.3) { stats[c].v = stats[c].j; stats[c].e = 0; stats[c].d = 0; }
+    const maxG = Math.max(...Object.values(stats).map(x => x.g));
+    const h = { sala: "Copa Simulada " + (dados.historico.length + 1), t: Date.now() + i, podio: ordem.slice(0, 4), ordem, membros: [...ordem],
+      criador: ps[0].id, invicto: stats[c].d === 0, artilheiros: Object.keys(stats).filter(k => stats[k].g === maxG), golsArt: maxG,
+      apitos, stats, penFinal: Math.random() < 0.25 ? c : null, viradas: Math.random() < 0.3 ? [ordem[r(ordem.length)]] : [] };
+    dados.historico.push(h);
+    ["ouro", "prata", "bronze"].forEach((k, j) => { const p = dados.perfis.find(x => x.id === ordem[j]); p.trofeus = p.trofeus || {}; p.trofeus[k] = (p.trofeus[k] || 0) + 1; });
+  }
+  salvar(); desenharTrofeus();
+  mensagem("5 copas simuladas foram adicionadas. Veja as conquistas aqui e a estante nos perfis.");
+}
 function desenharTrofeus() {
   const perfis = bd().perfis, hist = online ? nuvem.historico : (dados.historico || []);
   const soma = k => perfis.reduce((t, p) => t + ((p.trofeus && p.trofeus[k]) || 0), 0);
   const tot = { o: soma("ouro"), p: soma("prata"), b: soma("bronze") };
   const nomes = l => l.length ? l.map(p => `<b>${esc(p.nome)}</b>`).join(", ") : '<span class="ninguem">ninguém ainda</span>';
   const pato = patoDeOuro(hist);
+  const conq = calcularConquistas(hist);
   const ranking = [...perfis].sort((a, b) => {
     const x = a.trofeus || {}, y = b.trofeus || {};
     return (y.ouro || 0) - (x.ouro || 0) || (y.prata || 0) - (x.prata || 0) || (y.bronze || 0) - (x.bronze || 0) || a.nome.localeCompare(b.nome);
@@ -662,6 +802,18 @@ function desenharTrofeus() {
       ${trofeusEspeciais(perfis, hist).map(e => `<div class="especial">${e.svg}<div><div class="nome">${esc(e.nome)}</div>
         <p><b>Motivo:</b> ${esc(e.motivo)}</p><p><b>Objetivo:</b> ${esc(e.obj)}</p>
         <div class="com">Com: ${nomes(e.com)}${e.extra || ""}</div></div></div>`).join("")}
+    </div>
+    <div class="card"><h3>🎖️ Conquistas permanentes</h3><p class="dica">Uma vez conquistada, fica no perfil para sempre.</p>
+      ${[...new Set(CONQUISTAS.map(c => c.cat))].map(cat => `<h4 class="cat-conq">${esc(cat)}</h4><div class="grade-conq">${CONQUISTAS.filter(c => c.cat === cat).map(c => {
+        const donos = Object.keys(conq.ganhos[c.id]);
+        let sub = donos.length ? `${donos.length} ${donos.length === 1 ? "jogador" : "jogadores"}` : "Ninguém ainda";
+        if (!donos.length && c.meta) {
+          const melhor = perfis.map(p => ({ p, v: conq.progresso(c.id, p.id) })).sort((a, b) => b.v - a.v)[0];
+          if (melhor && melhor.v > 0) sub = `${esc(melhor.p.nome)}: ${melhor.v} de ${c.meta}`;
+        }
+        return `<div class="conq ${donos.length ? "tem" : ""}"><div class="ic-conq">${donos.length ? c.ic : "🔒"}</div><div><div class="nm-conq">${esc(c.nome)}</div><div class="ds-conq">${esc(c.desc)}</div><div class="tag-conq">${sub}</div></div></div>`;
+      }).join("")}</div>`).join("")}
+      ${!online ? `<button class="btn-sec largo" id="btnSimular">🧪 Simular 5 copas (só no modo de teste)</button>` : ""}
     </div>
     <div class="card pato">${patoSVG()}<h3>🦆 Pato de Ouro</h3>
       <div class="balao-pato">${pato.length
@@ -681,6 +833,7 @@ function desenharTrofeus() {
         ${h.podio[2] ? `<div>🥉 ${esc(perfil(h.podio[2]).nome)}</div>` : ""}</div>`).join("") : '<p class="vazio">Nenhuma copa encerrada ainda.</p>'}
     </div>
     <p class="dica" style="margin-top:14px">O histórico guarda as copas encerradas a partir desta atualização.</p>`;
+  const bs = $("btnSimular"); if (bs) bs.onclick = simularCopas;
 }
 
 // ================= NOTIFICAÇÕES =================
@@ -954,6 +1107,20 @@ function desenharVerPerfil() {
   $("verNome").innerHTML = esc(p.nome) + (ehSupremo(p) ? "<br>" + SELO_SUPREMO : "");
   $("verDesc").textContent = p.descricao || "Sem descrição";
   $("verTrofeus").textContent = textoTrofeus(p.trofeus);
+  {
+    const hist = online ? nuvem.historico : (dados.historico || []);
+    const conq = calcularConquistas(hist);
+    const coroas = trofeusEspeciais(bd().perfis, hist).filter(e => COROAS.includes(e.nome) && e.com.some(x => x.id === p.id)).map(e => e.nome);
+    const ordemEst = [...CONQUISTAS.filter(c => conq.ganhos[c.id][p.id]), ...CONQUISTAS.filter(c => !conq.ganhos[c.id][p.id])];
+    const qtd = CONQUISTAS.filter(c => conq.ganhos[c.id][p.id]).length;
+    $("verEstante").innerHTML = `<h3>🎖️ Estante <span class="dica">${qtd} de ${CONQUISTAS.length}</span></h3><div class="estante">${ordemEst.map(c => {
+      const g = conq.ganhos[c.id][p.id];
+      if (g) return `<div class="est"><div class="e1">${c.ic}</div><div class="e2">${esc(c.nome)}</div><div class="e3">${esc(g.det || g.sala)}</div><div class="e3">${fmtData(g.t)}</div></div>`;
+      const pr = c.meta ? conq.progresso(c.id, p.id) : null;
+      return `<div class="est off"><div class="e1">🔒</div><div class="e2">${esc(c.nome)}</div><div class="e3">${pr !== null ? pr + " de " + c.meta : "ainda não"}</div></div>`;
+    }).join("")}</div>
+    <h3>👑 Coroas agora</h3><p class="dica" style="font-size:14px">${coroas.length ? coroas.map(esc).join(" · ") : "Nenhuma no momento."}</p>`;
+  }
   const ver = podeEditar(p);
   $("verCodigoBox").style.display = ver ? "block" : "none";
   $("verCodigo").textContent = ver ? (codigoDe(p) || "carregando…") : "";
@@ -1364,7 +1531,12 @@ function marcarGol(lado, delta) {
   alterarSala(salaId, s => {
     const j = jogoAoVivo(s); if (!j) return;
     if (euNaSala(s) !== j.juiz) return "Só o juiz pode marcar o placar.";
+    const antes = lado === "a" ? j.ga : j.gb;
     if (lado === "a") j.ga = Math.max(0, j.ga + delta); else j.gb = Math.max(0, j.gb + delta);
+    const depois = lado === "a" ? j.ga : j.gb;
+    j.seq = j.seq || "";
+    if (depois > antes) j.seq += lado;
+    else if (depois < antes) { const i = j.seq.lastIndexOf(lado); if (i >= 0) j.seq = j.seq.slice(0, i) + j.seq.slice(i + 1); }
     j.pen = null;
   });
 }
@@ -1418,7 +1590,34 @@ function encerrarCopa(s, msgs, efeitos) {
   }
   s.podio = pod; s.status = "fim";
   ["ouro", "prata", "bronze"].forEach((tipo, i) => { if (pod[i]) efeitos.push({ trofeu: pod[i], tipo }); });
-  efeitos.push({ historico: { sala: s.nome, sid: s.id, modo: s.modo, t: Date.now(), podio: pod.slice(0, 4).filter(Boolean) } });
+  // dados para as conquistas permanentes
+  const campeao = pod[0];
+  const fins = s.jogos.filter(j => j.status === "fim");
+  const stats = {};
+  s.membros.forEach(id => stats[id] = { g: 0, gs: 0, v: 0, e: 0, d: 0, j: 0, maxDif: 0 });
+  fins.forEach(j => {
+    const A = stats[j.a], B = stats[j.b]; if (!A || !B) return;
+    A.j++; B.j++; A.g += j.ga; A.gs += j.gb; B.g += j.gb; B.gs += j.ga;
+    const w = vencedor(j);
+    if (!w) { A.e++; B.e++; }
+    else if (w === j.a) { A.v++; B.d++; A.maxDif = Math.max(A.maxDif, j.ga - j.gb); }
+    else { B.v++; A.d++; B.maxDif = Math.max(B.maxDif, j.gb - j.ga); }
+  });
+  const maxG = Math.max(0, ...Object.values(stats).map(x => x.g));
+  const artilheiros = maxG > 0 ? Object.keys(stats).filter(k => stats[k].g === maxG) : [];
+  const resto = classificacao(s, s.membros.filter(id => !pod.includes(id)), j => !eliminatorio(j)).map(x => x.id);
+  const fin = s.jogos.find(j => j.fase === "final");
+  const viradas = [];
+  fins.forEach(j => {
+    const w = vencedor(j); if (!w || !j.seq) return;
+    let d = 0, min = 0;
+    for (const ch of j.seq) { d += (ch === "a") === (w === j.a) ? 1 : -1; min = Math.min(min, d); }
+    if (min <= -2) viradas.push(w);
+  });
+  efeitos.push({ historico: { sala: s.nome, sid: s.id, modo: s.modo, t: Date.now(), podio: pod.slice(0, 4).filter(Boolean),
+    ordem: pod.concat(resto).filter(Boolean), membros: [...s.membros], criador: s.criador || null,
+    invicto: !!(stats[campeao] && stats[campeao].d === 0), artilheiros, golsArt: maxG, apitos: { ...s.apitos },
+    stats, penFinal: fin && fin.pen ? fin.pen : null, viradas } });
   msgs.push(`🏆 ${perfil(pod[0]).nome} ganhou o troféu da ${s.nome}!`);
   msgs.push(`🥈 ${perfil(pod[1]).nome} · 🥉 ${perfil(pod[2]).nome}`);
   if (zonas(s)) {
