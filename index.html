@@ -7,7 +7,7 @@
 <script>
 // Atualização pelo GitHub: se tiver uma versão mais nova guardada, abre ela.
 // IMPORTANTE: BASE aqui tem que ser igual ao BUILD lá embaixo.
-(function(){var BASE=7;try{
+(function(){var BASE=8;try{
   if(window.__upd)return;
   var u=localStorage.getItem('d_upd_html'),v=+localStorage.getItem('d_upd_ver');
   var tirar=function(){['d_upd_html','d_upd_ver','d_upd_boot'].forEach(function(k){localStorage.removeItem(k);});};
@@ -241,6 +241,35 @@
   <div id="subConteudo"></div>
 </div>
 
+<!-- ABA TROFÉUS -->
+<style>
+  .card { background: #1b2631; border-radius: 16px; padding: 16px; margin-top: 14px; }
+  .card h3 { margin: 0 0 4px; color: #fff; font-size: 18px; }
+  .totais { display: flex; justify-content: space-around; margin-top: 12px; font-size: 22px; font-weight: 700; }
+  .total-num { float: right; font-size: 34px; font-weight: 800; color: #f5c400; line-height: 1; }
+  .especial { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid #2a3642; }
+  .especial svg { flex-shrink: 0; }
+  .especial .nome { font-size: 17px; font-weight: 800; }
+  .especial p { font-size: 14px; color: #b8c2cc; margin-top: 3px; }
+  .especial b { color: #d6dde4; }
+  .especial .com { color: #fff; margin-top: 6px; }
+  .especial .ninguem { color: #8a96a3; }
+  .pato { background: linear-gradient(160deg, #fff6c9, #ffe27a); color: #3a2a00; border: 3px solid #f5c400; text-align: center; }
+  .pato h3 { color: #3a2a00; font-size: 24px; margin-top: 6px; }
+  .pato .balao-pato { background: #fff; border-radius: 14px; padding: 12px; margin: 12px 0; font-size: 16px; }
+  .pato p { line-height: 1.5; margin-top: 6px; }
+  .rank { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+  .rank .pos { width: 22px; color: #8a96a3; }
+  .rank .nm { flex: 1; font-size: 17px; }
+  .rank .md { color: #b8c2cc; font-size: 15px; white-space: nowrap; }
+  .copa { padding: 12px 0; border-top: 1px solid #2a3642; }
+  .copa .sub { color: #8a96a3; font-size: 14px; }
+</style>
+<div id="trofeus" class="tela">
+  <h2>🏆 Troféus</h2>
+  <div id="conteudoTrofeus"></div>
+</div>
+
 <!-- ABA AVISOS -->
 <div id="avisos" class="tela">
   <h2>🔔 Avisos</h2>
@@ -322,6 +351,7 @@
 <div id="abas">
   <button data-aba="perfis">👤<br>Perfis</button>
   <button data-aba="salas">🏟️<br>Salas</button>
+  <button data-aba="trofeus">🏆<br>Troféus</button>
   <button data-aba="avisos" class="com-badge">🔔<span id="badgeAvisos" class="badge"></span><br>Avisos</button>
   <button data-aba="config">⚙️<br>Config.</button>
 </div>
@@ -370,8 +400,8 @@
 <script>
 if (!window.__pend) {
 // ================= CONFIGURAÇÃO =================
-const BUILD = 7; // número da versão: aumente a cada atualização (e o BASE lá em cima também)
-const VERSAO = "3.4 - D-Tabela online";
+const BUILD = 8; // número da versão: aumente a cada atualização (e o BASE lá em cima também)
+const VERSAO = "3.5 - D-Tabela online";
 const UPD_URL = "https://raw.githubusercontent.com/dinossaurstudio-lang/D-Tabela/main/index.html";
 const CHAVE = "bruno-elias-dados";
 const CORES = ["#f5c400", "#e74c3c", "#3498db", "#2ecc71", "#9b59b6", "#e67e22", "#1abc9c", "#ffffff", "#ff69b4", "#555555"];
@@ -410,7 +440,7 @@ const limpar = o => JSON.parse(JSON.stringify(o)); // tira "undefined" antes de 
 let dados = { avisoVisto: false, meuId: null, senhaAdmin: null, souAdmin: false, perfis: [], salas: [], eventos: [] };
 let online = false, conexao = "conectando";
 let auth = null, db = null;
-let nuvem = { perfis: [], salas: [] };
+let nuvem = { perfis: [], salas: [], historico: [] };
 let codigos = {};        // id do perfil -> código secreto (só os meus, ou todos se proprietário)
 let admins = {};         // ids dos celulares proprietários
 let mensagensSala = {};  // id da sala -> mensagens
@@ -474,6 +504,10 @@ async function conectar() {
 let ouvintesSalas = {};
 function ouvirFirebase() {
   db.ref("config/admins").on("value", s => { admins = s.val() || {}; buscarCodigos(); atualizarTela(); });
+  db.ref("historico").on("value", s => {
+    nuvem.historico = Object.values(s.val() || {}).map(h => ({ ...h, podio: h.podio ? Object.values(h.podio) : [] })).sort((a, b) => (a.t || 0) - (b.t || 0));
+    atualizarTela();
+  });
   db.ref("perfis").on("value", s => {
     nuvem.perfis = Object.entries(s.val() || {}).map(([id, p]) => ({ ...p, id, trofeus: p.trofeus || {} }))
       .sort((a, b) => (a.criadoEm || 0) - (b.criadoEm || 0));
@@ -549,6 +583,104 @@ function normalizar(s) {
   s.podio = s.podio ? Object.values(s.podio) : null;
   s.grupos = s.grupos ? { A: Object.values(s.grupos.A || {}), B: Object.values(s.grupos.B || {}) } : null;
   return s;
+}
+
+// ================= TROFÉUS =================
+let contSvg = 0;
+function trofeuSVG(c1, c2, simbolo, brilho) {
+  const id = "tg" + (contSvg++);
+  return `<svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c2}"/><stop offset="1" stop-color="${c1}"/></linearGradient></defs>
+    ${brilho ? `<circle cx="32" cy="26" r="27" fill="${c2}" opacity=".18"/><text x="6" y="14" font-size="9">✨</text><text x="49" y="40" font-size="8">✨</text>` : ""}
+    <path d="M17 18c-8 0-8 12 2 13" fill="none" stroke="${c1}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M47 18c8 0 8 12-2 13" fill="none" stroke="${c1}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M16 10h32v8c0 11-7 19-16 19S16 29 16 18z" fill="url(#${id})"/>
+    <rect x="29" y="36" width="6" height="8" fill="${c1}"/>
+    <rect x="22" y="44" width="20" height="5" rx="1.5" fill="url(#${id})"/>
+    <rect x="18" y="50" width="28" height="5" rx="2.5" fill="#e8336b"/>
+    <text x="32" y="27" font-size="13" text-anchor="middle" font-weight="800" fill="#fff">${simbolo}</text>
+  </svg>`;
+}
+function patoSVG() {
+  return `<svg viewBox="0 0 120 110" width="130" height="120" aria-hidden="true">
+    <ellipse cx="60" cy="102" rx="38" ry="5" fill="#000" opacity=".15"/>
+    <rect x="30" y="84" width="60" height="14" rx="6" fill="#b8860b"/><rect x="44" y="88" width="32" height="6" rx="3" fill="#e8336b"/>
+    <path d="M28 66c0-16 14-24 30-22l14-2c14 0 22 10 20 24-2 12-14 18-32 18S28 80 28 66z" fill="#f5c400" stroke="#8a5a00" stroke-width="3"/>
+    <circle cx="56" cy="30" r="18" fill="#f5c400" stroke="#8a5a00" stroke-width="3"/>
+    <path d="M70 30l18 2c4 1 4 7 0 8l-18 2z" fill="#ff8c1a" stroke="#8a5a00" stroke-width="2"/>
+    <circle cx="60" cy="26" r="3.2" fill="#111"/>
+    <path d="M44 66c8 8 24 8 30 0" fill="none" stroke="#c99400" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+}
+const fmtData = t => { const d = new Date(t); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
+
+// Os 9 troféus especiais (iguais aos do app antigo)
+function trofeusEspeciais(perfis, hist) {
+  const tf = p => ({ o: (p.trofeus && p.trofeus.ouro) || 0, p: (p.trofeus && p.trofeus.prata) || 0, b: (p.trofeus && p.trofeus.bronze) || 0 });
+  const maiores = (fn, min) => { const m = Math.max(0, ...perfis.map(fn)); return m >= min ? perfis.filter(p => fn(p) === m) : []; };
+  const lider = min => { const ord = [...perfis].sort((a, b) => tf(b).o - tf(a).o); const a = ord[0], b = ord[1];
+    return a && tf(a).o >= min && (!b || tf(a).o > tf(b).o) ? [a] : []; };
+  // Pé Quente: campeão de 2 copas seguidas
+  const pe = new Set();
+  for (let i = 1; i < hist.length; i++) if (hist[i].podio[0] && hist[i].podio[0] === hist[i - 1].podio[0]) pe.add(hist[i].podio[0]);
+  const lenda = lider(10);
+  return [
+    { nome: "Rei dos Ouros", svg: trofeuSVG("#c98a00", "#ffe27a", "👑"), motivo: "Para quem domina as finais e junta mais campeonatos.", obj: "Ter mais troféus de ouro que todos os outros jogadores (mínimo de 1).", com: maiores(p => tf(p).o, 1) },
+    { nome: "Eterno Vice", svg: trofeuSVG("#7d8a96", "#eef2f5", "2"), motivo: "Para quem chega perto, final após final.", obj: "Ter mais troféus de prata que todos os outros jogadores (mínimo de 1).", com: maiores(p => tf(p).p, 1) },
+    { nome: "Sempre no Pódio", svg: trofeuSVG("#a4561c", "#f0a35e", "⭐"), motivo: "Para quem aparece sempre entre os três melhores.", obj: "Ter mais troféus no total, somando ouro, prata e bronze (mínimo de 1).", com: maiores(p => tf(p).o + tf(p).p + tf(p).b, 1) },
+    { nome: "Lenda dos 10 Ouros", svg: trofeuSVG("#c98a00", "#fff2a8", "10", true), motivo: "O troféu mais raro: pertence à lenda, o líder que ninguém alcança.", obj: "Ter 10 ou mais troféus de ouro e estar na frente de todos. O troféu segue o líder: se outro jogador passar, ele fica com a lenda. A cada 10 ouros conta mais um.", com: lenda, extra: lenda[0] ? " ×" + Math.floor(tf(lenda[0]).o / 10) : "" },
+    { nome: "Pé Quente", svg: trofeuSVG("#c0392b", "#ff9a3c", "🔥"), motivo: "Para quem não deixa o título escapar.", obj: "Ser campeão em 2 copas seguidas (conta as copas do D-Tabela).", com: perfis.filter(p => pe.has(p.id)) },
+    { nome: "Coleção Completa", svg: trofeuSVG("#6c3fc4", "#c9a6ff", "🧩"), motivo: "Para quem já passou por todos os lugares do pódio.", obj: "Ter pelo menos 1 troféu de ouro, 1 de prata e 1 de bronze.", com: perfis.filter(p => tf(p).o && tf(p).p && tf(p).b) },
+    { nome: "Imortal", svg: trofeuSVG("#138a8a", "#7fe6e6", "♾"), motivo: "Quem vence tanto que parece que nunca perde: 25 títulos não são de um mortal.", obj: "Ter 25 ou mais troféus de ouro e estar na frente de todos. Segue o líder.", com: lider(25) },
+    { nome: "Titã", svg: trofeuSVG("#34495e", "#a9bfd6", "⚡"), motivo: "Quem carrega 50 títulos nas costas tem a força de um titã.", obj: "Ter 50 ou mais troféus de ouro e estar na frente de todos. Segue o líder.", com: lider(50) },
+    { nome: "Deus do Placar", svg: trofeuSVG("#9b1d8a", "#ff8ae6", "🔱"), motivo: "O topo absoluto: 100 vitórias colocam o jogador acima de todos os outros.", obj: "Ter 100 ou mais troféus de ouro e estar na frente de todos. Segue o líder.", com: lider(100) }
+  ];
+}
+// 🦆 Pato de Ouro: quem mais ficou em 2º para o mesmo campeão (2 vezes ou mais)
+function patoDeOuro(hist) {
+  const cont = {};
+  hist.forEach(h => { const [c, v] = h.podio; if (c && v) { const k = v + "|" + c; cont[k] = (cont[k] || 0) + 1; } });
+  const m = Math.max(0, ...Object.values(cont));
+  if (m < 2) return [];
+  return Object.entries(cont).filter(([, n]) => n === m).map(([k, n]) => { const [v, c] = k.split("|"); return { vice: v, campeao: c, n }; });
+}
+function desenharTrofeus() {
+  const perfis = bd().perfis, hist = online ? nuvem.historico : (dados.historico || []);
+  const soma = k => perfis.reduce((t, p) => t + ((p.trofeus && p.trofeus[k]) || 0), 0);
+  const tot = { o: soma("ouro"), p: soma("prata"), b: soma("bronze") };
+  const nomes = l => l.length ? l.map(p => `<b>${esc(p.nome)}</b>`).join(", ") : '<span class="ninguem">ninguém ainda</span>';
+  const pato = patoDeOuro(hist);
+  const ranking = [...perfis].sort((a, b) => {
+    const x = a.trofeus || {}, y = b.trofeus || {};
+    return (y.ouro || 0) - (x.ouro || 0) || (y.prata || 0) - (x.prata || 0) || (y.bronze || 0) - (x.bronze || 0) || a.nome.localeCompare(b.nome);
+  });
+  const medalhas = p => { const t = p.trofeus || {}; const r = [t.ouro ? `🏆 ${t.ouro}` : "", t.prata ? `🥈 ${t.prata}` : "", t.bronze ? `🥉 ${t.bronze}` : ""].filter(Boolean).join("  "); return r || "sem troféus"; };
+  $("conteudoTrofeus").innerHTML = `
+    <div class="card"><span class="total-num">${tot.o + tot.p + tot.b}</span><h3>Total de troféus</h3>
+      <div class="totais"><span>🏆 ${tot.o}</span><span>🥈 ${tot.p}</span><span>🥉 ${tot.b}</span></div></div>
+    <div class="card"><h3>Troféus especiais</h3><p class="dica">Nove conquistas além do ouro, da prata e do bronze. Elas mudam sozinhas conforme os troféus mudam.</p>
+      ${trofeusEspeciais(perfis, hist).map(e => `<div class="especial">${e.svg}<div><div class="nome">${esc(e.nome)}</div>
+        <p><b>Motivo:</b> ${esc(e.motivo)}</p><p><b>Objetivo:</b> ${esc(e.obj)}</p>
+        <div class="com">Com: ${nomes(e.com)}${e.extra || ""}</div></div></div>`).join("")}
+    </div>
+    <div class="card pato">${patoSVG()}<h3>🦆 Pato de Ouro</h3>
+      <div class="balao-pato">${pato.length
+        ? pato.map(x => `<b>${esc(perfil(x.vice).nome)}</b> é o patinho de <b>${esc(perfil(x.campeao).nome)}</b>: ficou em 2º para ele ${x.n} vezes. 🦆`).join("<br>")
+        : "Ninguém ganhou o Pato de Ouro ainda. Por enquanto ninguém é o patinho de ninguém. 🦆"}</div>
+      <p><b>Descrição:</b> você precisa ser o <b>patinho de alguém</b> para receber esse troféu. 🤣</p>
+      <p><b>Objetivo:</b> ficar em 2º lugar contra a mesma pessoa 2 vezes ou mais. Quem mais perde para o mesmo campeão leva o pato.</p>
+      <p class="dica" style="color:#7a6420">Sátira: é só brincadeira, sem ofensa. Todo mundo já foi patinho um dia. 🦆</p>
+    </div>
+    <div class="card"><h3>Quem tem mais troféus</h3>
+      ${ranking.length ? ranking.map((p, i) => `<div class="rank"><span class="pos">${i + 1}</span>${avatarHTML(p, "mini")}<span class="nm">${esc(p.nome)}${ehSupremo(p) ? " 👑" : ""}</span><span class="md">${medalhas(p)}</span></div>`).join("") : '<p class="vazio">Nenhum perfil ainda.</p>'}
+    </div>
+    <div class="card"><h3>Quem ganhou</h3>
+      ${hist.length ? [...hist].reverse().map(h => `<div class="copa"><div class="sub">${esc(h.sala)} · ${fmtData(h.t)}</div>
+        ${h.podio[0] ? `<div style="font-size:18px;font-weight:800">🏆 ${esc(perfil(h.podio[0]).nome)}</div>` : ""}
+        ${h.podio[1] ? `<div>🥈 ${esc(perfil(h.podio[1]).nome)}</div>` : ""}
+        ${h.podio[2] ? `<div>🥉 ${esc(perfil(h.podio[2]).nome)}</div>` : ""}</div>`).join("") : '<p class="vazio">Nenhuma copa encerrada ainda.</p>'}
+    </div>
+    <p class="dica" style="margin-top:14px">O histórico guarda as copas encerradas a partir desta atualização.</p>`;
 }
 
 // ================= NOTIFICAÇÕES =================
@@ -704,6 +836,7 @@ function atualizarTela() {
   else if (id === "sala") desenharSala();
   else if (id === "config") desenharConfig();
   else if (id === "avisos") desenharAvisos();
+  else if (id === "trofeus") desenharTrofeus();
   else if (id === "painelAdmin") desenharPainelAdmin();
   else if (id === "verPerfil" && perfilAberto) desenharVerPerfil();
 }
@@ -1073,6 +1206,11 @@ async function enviarSistema(sid, textos) {
 // Troféus vão para o perfil de cada jogador
 function aplicarEfeitos(efeitos) {
   efeitos.forEach(ef => {
+    if (ef.historico) {
+      if (online) db.ref("historico").push(ef.historico).catch(() => {});
+      else { dados.historico = dados.historico || []; dados.historico.push(ef.historico); }
+      return;
+    }
     if (!ef.trofeu) return;
     if (online) {
       if (!nuvem.perfis.some(p => p.id === ef.trofeu)) return;
@@ -1258,6 +1396,7 @@ function encerrarCopa(s, msgs, efeitos) {
   }
   s.podio = pod; s.status = "fim";
   ["ouro", "prata", "bronze"].forEach((tipo, i) => { if (pod[i]) efeitos.push({ trofeu: pod[i], tipo }); });
+  efeitos.push({ historico: { sala: s.nome, sid: s.id, modo: s.modo, t: Date.now(), podio: pod.slice(0, 4).filter(Boolean) } });
   msgs.push(`🏆 ${perfil(pod[0]).nome} ganhou o troféu da ${s.nome}!`);
   msgs.push(`🥈 ${perfil(pod[1]).nome} · 🥉 ${perfil(pod[2]).nome}`);
   if (zonas(s)) {
@@ -1588,7 +1727,7 @@ function desenharPainelAdmin() {
 
 function apagarTudo() {
   confirmar("Apagar TODOS os perfis e salas guardados neste celular (modo local)?", () => {
-    dados.perfis = []; dados.salas = []; dados.eventos = [];
+    dados.perfis = []; dados.salas = []; dados.eventos = []; dados.historico = [];
     salvar(); mensagem("Tudo apagado."); mudarAba("perfis");
   });
 }
