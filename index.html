@@ -7,7 +7,7 @@
 <script>
 // Atualização pelo GitHub: se tiver uma versão mais nova guardada, abre ela.
 // IMPORTANTE: BASE aqui tem que ser igual ao BUILD lá embaixo.
-(function(){var BASE=8;try{
+(function(){var BASE=9;try{
   if(window.__upd)return;
   var u=localStorage.getItem('d_upd_html'),v=+localStorage.getItem('d_upd_ver');
   var tirar=function(){['d_upd_html','d_upd_ver','d_upd_boot'].forEach(function(k){localStorage.removeItem(k);});};
@@ -400,8 +400,8 @@
 <script>
 if (!window.__pend) {
 // ================= CONFIGURAÇÃO =================
-const BUILD = 8; // número da versão: aumente a cada atualização (e o BASE lá em cima também)
-const VERSAO = "3.5 - D-Tabela online";
+const BUILD = 9; // número da versão: aumente a cada atualização (e o BASE lá em cima também)
+const VERSAO = "3.6 - D-Tabela online";
 const UPD_URL = "https://raw.githubusercontent.com/dinossaurstudio-lang/D-Tabela/main/index.html";
 const CHAVE = "bruno-elias-dados";
 const CORES = ["#f5c400", "#e74c3c", "#3498db", "#2ecc71", "#9b59b6", "#e67e22", "#1abc9c", "#ffffff", "#ff69b4", "#555555"];
@@ -723,7 +723,29 @@ function verGols(antes, depois) {
   if (jd.gb > ja.gb) notificar({ sid: depois.id, cat: "jogos", texto: `⚽ Gol de ${B}! ${A} ${jd.ga} x ${jd.gb} ${B}` });
 }
 function vendoSala(sid) { return !document.hidden && $("sala").classList.contains("ativa") && salaId === sid; }
-function plugNotif() { try { return window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications; } catch (e) { return null; } }
+// Acha a peça de notificação do Android dentro do APK (de vários jeitos, para funcionar em qualquer versão)
+let _plug;
+function plugNotif() {
+  if (_plug !== undefined) return _plug;
+  _plug = null;
+  try {
+    const C = window.Capacitor;
+    if (!C) return _plug;
+    const nome = "LocalNotifications";
+    const existe = (C.isPluginAvailable && C.isPluginAvailable(nome)) ||
+                   (C.PluginHeaders || []).some(h => h.name === nome) ||
+                   !!(C.Plugins && C.Plugins[nome]);
+    if (!existe) return _plug;
+    if (C.Plugins && C.Plugins[nome] && C.Plugins[nome].schedule) _plug = C.Plugins[nome];
+    else if (C.registerPlugin) _plug = C.registerPlugin(nome);
+    else if (C.nativePromise) _plug = {
+      schedule: o => C.nativePromise(nome, "schedule", o),
+      requestPermissions: () => C.nativePromise(nome, "requestPermissions", {}),
+      addListener: (ev, cb) => C.addListener ? C.addListener(nome, ev, cb) : null
+    };
+  } catch (e) { _plug = null; }
+  return _plug;
+}
 let idNotif = 1;
 function notificar({ sid, cat, texto, silencioso }) {
   if (!dados.notif[cat]) return;
